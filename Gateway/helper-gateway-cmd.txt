@@ -83,7 +83,7 @@ Execute a command in a container (replace container name for others)
   > docker exec -it waziup.wazigate-lora.chirpstack-network-server more /etc/chirpstack-network-server/chirpstack-network-server.toml 
   > docker exec -it waziup.wazigate-lora.chirpstack-gateway-bridge more /etc/chirpstack-gateway-bridge/chirpstack-gateway-bridge.toml  
   
-Check the status of a service (there are 3 custom services gw-auto-config-service.service, default-oled-service.service and loracam-ai-service)
+Check the status of a service (there are 4 custom services: gw-auto-config-service.service, default-oled-service.service, loracam-ai-service and default-mqtt-bridge-service.service)
 
   > systemctl status default-oled-service.service
   
@@ -91,4 +91,15 @@ Or restart one:
 
   > systemctl restart loracam-ai-service  
   
-    
+List all services:
+
+  > sudo systemctl list-unit-files --type=service
+  
+List all running services:
+
+  > sudo systemctl list-units --type=service --state=running
+  
+Check all custom services:
+
+  > /home/pi/wazigate/display_status.sh  
+  

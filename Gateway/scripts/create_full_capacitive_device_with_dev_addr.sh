@@ -164,6 +164,11 @@ DEVICE=`curl -X POST "http://localhost/devices" -H "accept: application/json" -H
   \"actuators\":[],
   ${DEV_ID_JSON}
   \"name\":\"${DEV_NAME}\",
+  \"meta\":
+  {
+    \"model\":\"SEN0308\",
+    \"type\":\"capacitive\"
+  },  
   \"sensors\":[
   {
     \"id\":\"temperatureSensor_0\",

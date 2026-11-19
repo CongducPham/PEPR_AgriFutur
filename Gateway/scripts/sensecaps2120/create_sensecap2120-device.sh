@@ -149,7 +149,12 @@ echo "--> Create new SENSECAP2120 8-in-1 Weather Station device"
 DEVICE=`curl -X POST "http://localhost/devices" -H "accept: application/json" -H "Authorization: Bearer $TOK" -H  "Content-Type: application/json" -d "{
   \"actuators\":[],
   ${DEV_ID_JSON}
-  \"name\":\"${DEV_NAME}\"
+  \"name\":\"${DEV_NAME}\",
+  \"meta\":
+  {
+    \"model\":\"sensecap2120\",  
+    \"type\":\"weather_station\"
+  }  
   }" | tr -d '\"'`
 
 echo $DEVICE > /home/pi/scripts/LAST_CREATED_DEVICE.txt

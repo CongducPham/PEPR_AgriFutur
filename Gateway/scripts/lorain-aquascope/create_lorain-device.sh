@@ -143,7 +143,12 @@ echo "--> Create new LORAIN rain gauge device"
 DEVICE=`curl -X POST "http://localhost/devices" -H "accept: application/json" -H "Authorization: Bearer $TOK" -H  "Content-Type: application/json" -d "{
   \"actuators\":[],
   ${DEV_ID_JSON}
-  \"name\":\"${DEV_NAME}\"
+  \"name\":\"${DEV_NAME}\",
+  \"meta\":
+  {
+    \"model\":\"lorain\",  
+    \"type\":\"rain_gauge\"
+  }    
   }" | tr -d '\"'`
 
 echo $DEVICE > /home/pi/scripts/LAST_CREATED_DEVICE.txt

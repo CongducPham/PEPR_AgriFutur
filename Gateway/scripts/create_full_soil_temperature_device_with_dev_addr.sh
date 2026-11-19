@@ -150,6 +150,11 @@ DEVICE=`curl -X POST "http://localhost/devices" -H "accept: application/json" -H
   \"actuators\":[],
   ${DEV_ID_JSON}
   \"name\":\"${DEV_NAME}\",
+  \"meta\":
+  {
+    \"model\":\"DS18B20\",
+    \"type\":\"${DEV_TYPE}\"
+  },    
   \"sensors\":[
   {
     \"id\":\"temperatureSensor_5\",

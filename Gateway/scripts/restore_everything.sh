@@ -139,6 +139,9 @@ do
       STATS_DEVID=$DEVICE
       # remove address in device name, e.g. LoRaCAM_AI_STATS_2EAA --> LoRaCAM_AI_STATS
       STATS_DEVNAME=${DEVNAME:0:-5}
+      
+    # TODO: elif [ $DEVTYPE == 'rain_gauge' ]; then        
+    # TODO: elif [ $DEVTYPE == 'weather_station' ]; then       
     fi
     
     if [ $DEVTYPE == 'loracam_stats' ]; then

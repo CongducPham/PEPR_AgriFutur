@@ -114,6 +114,9 @@ do
     
     elif [ $DEVTYPE == 'loracam_stats' ]; then
       SENSORS="analogOutput_10 analogOutput_11 analogOutput_12 analogOutput_13"
+
+    # TODO: elif [ $DEVTYPE == 'rain_gauge' ]; then        
+    # TODO: elif [ $DEVTYPE == 'weather_station' ]; then 
     fi
         
     if [[ -n "$SENSORS" ]]; then

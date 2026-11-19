@@ -21,7 +21,7 @@ Then, note the device EUI and the AppKey in order to run the `create_chirpstack_
 - optional: the device name
 
 	> ./create_chirpstack_otaa_device_with_dev_eui.sh AC1F09FFFE12DA3F AC1F09FFFE12DA3FAC1F09FFF8683172 --dev-name sensecap2120-test-AC1F09FFFE12DA3F
-
+	
 **Note: the "OTAA" device profile id is hard-coded in the `create_chirpstack_otaa_device_with_dev_eui.sh`. It matches the "OTAA" profile created by default in the SD card image distribution.**
 
 You should see the new device on the Chirpstack device dashboard (http://localhost:8080/#/organizations/1/applications/1).
@@ -38,11 +38,45 @@ On the gateway dashboard, you should see a new `SENSECAP2120_1` device with no s
 
 ### Step 3: verify that data are received
 
-Power on, or reboot, your SenseCap2120 device so that a new join and uplink cycle starts. When looking at LoRaWAN frame from Chirpstack, you should see join request, join accept as well as uplink messages.
+Power on, or reboot, your SenseCap2120 device so that a new join and uplink cycle starts. From the SenseCap documentation, when pressing `config button` once, the device should reboot and join the LoRa network. On join success, the LED flashes fast for 2s, then goes out. On failure, the LED will always breathe flashing. When looking at LoRaWAN frame from Chirpstack, you should see join request, join accept as well as uplink messages.
 
 Then, when looking at the WaziGate dashboard, you should now see logical sensors with associated data for the `SENSECAP2120_1` device.
 
 <img src="https://github.com/CongducPham/PEPR_AgriFutur/blob/main/images/sensecap2120-wazigate.png" width="300">
+
+The logical sensor names, built by SENSECAPS2120 codec, are:
+
+- Wind Speed
+- Wind Direction Sensor    
+- Rain Gauge     
+- Barometric Pressure
+- Air Temperature    
+- Air Humidity     
+- Light Intensity
+- UV Index  
+
+They can be accessed with the WaziGate REST API as follows, e.g. for `Wind Direction Sensor`:
+
+	> DEVID=`./show_device_by_name.sh SENSECAP2120_1 id | tr -d '\"'`
+	> curl -X GET "http://localhost/devices/$DEVID/sensors/Wind%20Direction%20Sensor/value"
+	
+Note the `%20` in place of the space character. 
+
+If you are using the MQTT Bridge service, the published topic **will keep** the space character:
+
+	> mosquitto_sub -v -h test.mosquitto.org -t "wgw_dca632fffe7318ed_mqttbridge/#"
+	
+```
+wgw_dca632fffe7318ed_mqttbridge/devices/69ac879668f319094e004fc4/sensors/Wind Speed/value 0
+wgw_dca632fffe7318ed_mqttbridge/devices/69ac879668f319094e004fc4/sensors/Wind Direction Sensor/value 276
+wgw_dca632fffe7318ed_mqttbridge/devices/69ac879668f319094e004fc4/sensors/Rain Gauge/value 0
+wgw_dca632fffe7318ed_mqttbridge/devices/69ac879668f319094e004fc4/sensors/Barometric Pressure/value 98410
+...
+```
+
+If you want to push test data using the WaziGate REST API, then you need to use `%20` as illustrated below:
+
+	> ./push_sensor_test_value.sh 69ac879668f319094e004fc4 "Wind%20Direction%20Sensor" 278
 
 That's all
 Enjoy – C. Pham

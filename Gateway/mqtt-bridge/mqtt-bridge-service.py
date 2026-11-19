@@ -11,6 +11,8 @@ import fnmatch
 import paho.mqtt.client as mqtt
 import requests
 
+from urllib.parse import quote
+
 # ============================================================
 # Configuration
 # ============================================================
@@ -353,6 +355,11 @@ def build_publish_topic(device_id, sensor_id):
                 return f"{base_topic}/{sensors[sensor_id]}"
     
     return DEFAULT_TOPIC_TEMPLATE.format(device_id=device_id, sensor_id=sensor_id)
+
+    # if we want to convert space in sensor_id into %20, e.g. Air Humidity --> Air%20Humidity
+    #return DEFAULT_TOPIC_TEMPLATE.format(device_id=device_id, sensor_id=quote(sensor_id, safe=''))
+    
+    #    
     #return f"devices/{device_id}/sensors/{sensor_id}/value"
 
 
@@ -416,6 +423,7 @@ def process_device(device_id):
         sensors = get_device_sensors(device_id)
 
         logging.info("Processing %d sensors for %s", len(sensors), device_id)
+        logging.info("Remote MQTT broker: %s", REMOTE_MQTT_HOST)
 
         for sensor in sensors:
 

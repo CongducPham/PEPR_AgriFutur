@@ -148,6 +148,11 @@ DEVICE=`curl -X POST "http://localhost/devices" -H "accept: application/json" -H
   \"actuators\":[],
   ${DEV_ID_JSON}
   \"name\":\"${DEV_NAME}\",
+  \"meta\":
+  {
+    \"model\":\"WM200\",
+    \"type\":\"2tensiometer\"
+  },
   \"sensors\":[
   {
     \"id\":\"temperatureSensor_0\",
