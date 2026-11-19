@@ -4,6 +4,7 @@
 // you can use WITH_WEB_SERVER and CUSTOM_CAM_CONFIG to fine tune camera settings
 //#define WITH_WEB_SERVER
 //#define ORIGINAL_CAM_CONFIG
+// with CUSTOM_CAM_CONFIG only BMP download is possible: e.g. http://172.20.10.7/bmp
 #define CUSTOM_CAM_CONFIG
 
 #if not defined WITH_WEB_SERVER
