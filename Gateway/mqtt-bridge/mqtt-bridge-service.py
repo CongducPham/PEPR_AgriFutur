@@ -12,6 +12,7 @@ import paho.mqtt.client as mqtt
 import requests
 
 from urllib.parse import quote
+from pathlib import Path
 
 # ============================================================
 # Configuration
@@ -137,7 +138,33 @@ def init_config():
     MQTT_QOS = config["remote_mqtt"].get("qos", 0)
 
     WAZIGATE_URL = config["wazigate"]["url"]
+    
+    # first, read from config file which has been set with install.sh script
     WAZIGATE_ID = config["wazigate"]["id"]
+    
+    # then, dynamically get the gateway id --> safer
+    #
+    GATEWAY_EUI_NICS = ["eth0", "wlan0", "usb0"]
+
+    GATEWAY_EUI = None
+
+    for nic in GATEWAY_EUI_NICS:
+        interface_path = Path("/sys/class/net") / nic
+    
+        if interface_path.exists():
+            mac_address = (interface_path / "address").read_text().strip()
+    
+            if mac_address and mac_address != "00:00:00:00:00:00":
+                mac = mac_address.replace(":", "").upper()
+    
+                # Insert FFFE in the middle of the MAC address
+                GATEWAY_EUI = mac[:6] + "FFFE" + mac[6:]
+                break
+    
+    if GATEWAY_EUI is None:
+        logging.error("ERROR: No network interface found. Cannot dynamically set gateway ID")
+    else:
+        WAZIGATE_ID = f"wgw_{GATEWAY_EUI.lower()}_mqttbridge"
 
     DEBOUNCE_SECONDS = config["bridge"].get("debounce_seconds", 2)
     REST_RETRIES = config["bridge"].get("rest_retries", 5)
@@ -159,7 +186,7 @@ def init_config():
         "devices/{device_id}/sensors/{sensor_id}/value"
     )
 
-    SENSOR_TOPIC_MAPPING = mapping_cfg.get("sensor_topics", {})   
+    SENSOR_TOPIC_MAPPING = mapping_cfg.get("sensor_topics", {})
 
 
 # ============================================================

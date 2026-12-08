@@ -55,6 +55,7 @@ struct position {
      4, 6, 3, 7, 4, 7, 5, 6, 6, 5, 7, 4, 7, 5, 6, 6, 5, 7, 6, 7, 7, 6, 7, 7};
 
 unsigned int MSS = 64, QualityFactor = 50, packetcount = 0L;
+uint8_t prefix = 0;
 long int count = 0L;
 FILE *TRACEFILE;
 
@@ -263,17 +264,29 @@ unsigned int JPEGpacketization(BMPImageStruct *InputImage, unsigned int BlockOff
     fprintf(TRACEFILE, "%.2X ", (uint8_t)((uint16_t)packetoffset & 0xFF));
 
 #ifdef DISPLAY_PKT
+
+  if (prefix == 0) {
     printf("%.4X (%d)", packetsize + 2, packetsize + 2);
     printf("%.2X ", (packetoffset & 0xFF00) >> 8);
     printf("%.2X ", packetoffset & 0xFF);
+    for (int x = 0; x < packetsize; x++) printf("%.2X", packet[x]);
+    printf("\n");
+  }
+  else {    
+    // now we print a packet with a 4-byte header to emulate a packet sent by the LoRaCAM-AI
+    // 4-byte header is: prefix (0xF0-0xFF), packet sequence, quality, packet size   
+    fprintf(stderr,"%.2X", prefix);
+    fprintf(stderr,"%.2X", packetcount);
+    fprintf(stderr,"%.2X", QualityFactor);
+    fprintf(stderr,"%.2X", packetsize + 2);
+    fprintf(stderr,"%.2X", (packetoffset & 0xFF00) >> 8);
+    fprintf(stderr,"%.2X", packetoffset & 0xFF);    
+    for (int x = 0; x < packetsize; x++) fprintf(stderr,"%.2X", packet[x]);
+    fprintf(stderr,"\n");   
+  }   
 #endif
 
     for (int x = 0; x < packetsize; x++) fprintf(TRACEFILE, "%.2X ", (uint8_t)packet[x]);
-
-#ifdef DISPLAY_PKT
-    for (int x = 0; x < packetsize; x++) printf("%.2X", packet[x]);
-    printf("\n");
-#endif
 
     count += packetsize;
     packetcount++;
@@ -320,6 +333,15 @@ int main(int argc, char *argv[]) {
                         Help = true;
                     }
                     break;
+                case 'P':
+                    if ((arg + 1) < argc) {
+                        prefix = (uint8_t)strtoul(argv[arg + 1], NULL, 16);
+                        arg += 1;
+                    } else {
+                        printf(" JPEGencoding-ERROR: Prefix error\n\n");
+                        Help = true;
+                    }
+                    break;                    
                 default:
                     Help = true;
             }
@@ -332,9 +354,10 @@ int main(int argc, char *argv[]) {
 
     if (Help) {
         printf(" JPEGencoding: Illegal argument:\n\n");
-        printf(" Usage: JPEGencoding [-M <MSS>] [-Q <QUALITY>] <Filename>\n");
+        printf(" Usage: JPEGencoding [-M <MSS>] [-Q <QUALITY>] -P <PREFIX> <Filename>\n");
         printf(" Flags:             -M : Maximal Packet Payload Size\n");
         printf("                    -Q : Quantization Scale Factor [1..100]\n");
+        printf("                    -P : Prefix for image packet [F0..FF]\n");        
         printf("                    Filename : Image file in BMP format required\n\n");
         return (1);
     }

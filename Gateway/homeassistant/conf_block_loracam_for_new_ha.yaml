@@ -19,8 +19,9 @@ sensor loracam:
     unit_of_measurement: ""
 
 # workaround
+# not really working :-(
 ##camera:
 ##  - platform: generic
 ##    name: YYNAME
-##    still_image_url: "http://homeassistant.local:8123/local/loracam-ai/last-YYNAME-image.bmp"
+##    still_image_url: "http://homeassistant.local:8123/local/loracam-ai/last-YYNAME-image"
 ## end loracam block

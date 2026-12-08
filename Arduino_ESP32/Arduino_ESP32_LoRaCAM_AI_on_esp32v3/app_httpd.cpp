@@ -20,6 +20,17 @@
 #include "sdkconfig.h"
 #include "camera_index.h"
 
+// Enable SSDV encoding of the captured jpeg image when clicking on "Get still"
+// CAUTION: when disabling WITH_WEB_SERVER in ConfigSettings.h, you also need to comment APP_HTTPD_WITH_SSDV_ENCODE
+//#define APP_HTTPD_WITH_SSDV_ENCODE
+// with APP_HTTPD_STREAM_SSDV, after clinking on "Get still" and then download the capture.ssdv file with http://esp32_ip_addr/ssdv
+#define APP_HTTPD_STREAM_SSDV
+
+#ifdef APP_HTTPD_WITH_SSDV_ENCODE
+#define WITH_SSDV_CAM
+#include "ssdv_cam.h"
+#endif
+
 #define MY_DEBUG
 
 #if defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_ARDUHAL_ESP_LOG)
@@ -167,6 +178,158 @@ static size_t jpg_encode_stream(void *arg, size_t index, const void *data, size_
   return len;
 }
 
+#ifdef APP_HTTPD_WITH_SSDV_ENCODE
+
+#define APP_HTTPD_DISPLAY_SSDV_PACKETS
+#define APP_HTTPD_STREAM_SSDV
+
+#ifdef WITH_LORA_MODULE
+uint8_t MY_SSDV_quality = DEFAULT_LORA_QUALITY_FACTOR;
+// the target size for generated SSDV packets
+uint8_t MY_SSDV_packet_length = DEFAULT_LORA_MSS;
+#else
+uint8_t MY_SSDV_quality = DEFAULT_QUALITY_FACTOR;
+uint8_t MY_SSDV_packet_length = DEFAULT_MSS;
+#endif
+
+// will be increased at each image
+uint8_t MY_SSDV_image_id = 0;
+// we do not expect to send more than 200 pkts per SSDV image
+uint8_t MY_SSDV_max_packet_num = 200;
+char MY_SSDV_CALLSIGN[] = "LORACM";
+ssdv_t ssdv;
+
+#ifdef APP_HTTPD_STREAM_SSDV
+size_t ssdv_buf_alloc_size = 0;
+size_t ssdv_buf_used_size = 0;
+uint8_t *ssdv_buf = NULL;
+#endif
+
+// Read from camera buffer or image buffer
+size_t fill_ssdv_buffer(uint8_t *buffer, size_t chunk_size, uint8_t *image_buffer, size_t image_buffer_len, size_t i_index) {
+  size_t buf_size = 0;
+
+  if ((i_index + chunk_size) < image_buffer_len) {
+    buf_size = chunk_size;
+  }  else  {
+    buf_size = image_buffer_len - i_index;
+  }
+  // clear the dest buffer
+  memset(buffer, 0, chunk_size);
+  memcpy(buffer, image_buffer+i_index, buf_size);
+  return buf_size;
+}
+
+int encode_cam_data(uint8_t* source_image_buf, size_t source_image_size) {
+
+  uint32_t ssdv_last_sent=0;
+  size_t i_index = 0;
+  uint8_t MY_SSDV_packet_count = 0;
+  uint8_t MY_SSDV_enc_buffer[ENC_BUF_SIZE];
+  uint8_t MY_SSDV_img_chunk[IMG_CHUNK_SIZE_FOR_SSDV];
+  int c;
+
+#ifdef APP_HTTPD_STREAM_SSDV
+  ssdv_buf_used_size = 0;
+#endif
+
+  log_i("encode_cam_data() SSDV. Quality Factor is %d. MSS for packetization is %d\n", MY_SSDV_quality, MY_SSDV_packet_length);
+
+  // initialise ssdv config structure
+  // SSDV_TYPE_NORMAL or SSDV_TYPE_NOFEC, could turn off as LoRa includes some FEC 
+  if (ssdv_enc_init(&ssdv, SSDV_TYPE_NOFEC, MY_SSDV_CALLSIGN, MY_SSDV_image_id, MY_SSDV_quality, MY_SSDV_packet_length) != SSDV_OK) {
+    log_i("ssdv_enc_init failed\n");
+    return (0);
+  }
+  ssdv_enc_set_buffer(&ssdv, MY_SSDV_enc_buffer);
+
+  log_i("BEGIN-SSDV-i%d-q%d-l%d\n", MY_SSDV_image_id, MY_SSDV_quality, MY_SSDV_packet_length);
+
+  while (1) {
+    while ((c = ssdv_enc_get_packet(&ssdv)) == SSDV_FEED_ME) {
+      // read packet worth of bytes from image buffer
+      i_index += fill_ssdv_buffer(MY_SSDV_img_chunk, IMG_CHUNK_SIZE_FOR_SSDV, source_image_buf, source_image_size, i_index);
+      
+      // ssdv =  struct, imageBuffer = buffer containing image packet, r = size
+      ssdv_enc_feed(&ssdv, MY_SSDV_img_chunk, IMG_CHUNK_SIZE_FOR_SSDV);
+    }
+        
+    if (c == SSDV_EOI) {
+      log_i("ssdv_enc_get_packet said EOI\n");
+      break;
+    }
+    else if (c != SSDV_OK) {
+      log_i("ssdv_enc_get_packet failed: %d\n", c);
+      MY_SSDV_image_id++;
+      return (0);
+    } 
+
+#ifdef APP_HTTPD_DISPLAY_SSDV_PACKETS
+    char p[MY_SSDV_packet_length*2+1];
+
+    for (uint16_t i = 0; i < MY_SSDV_packet_length; i++) {
+      sprintf(p + 2*i, "%02X", MY_SSDV_enc_buffer[i]);
+    }
+
+    p[MY_SSDV_packet_length * 2] = '\0';
+
+    log_i("%s", p);
+#endif
+
+#ifdef APP_HTTPD_STREAM_SSDV
+    if (ssdv_buf_used_size + MY_SSDV_packet_length > ssdv_buf_alloc_size) {
+        ssdv_buf_alloc_size += 10 * MY_SSDV_packet_length;
+
+        ssdv_buf = (uint8_t *)realloc(ssdv_buf, ssdv_buf_alloc_size);
+    }
+
+    memcpy(ssdv_buf + ssdv_buf_used_size, MY_SSDV_enc_buffer, MY_SSDV_packet_length);
+
+    ssdv_buf_used_size += MY_SSDV_packet_length;
+#endif 
+
+    MY_SSDV_packet_count++;
+
+    // in case we get stuck in this loop
+    if (MY_SSDV_packet_count > MY_SSDV_max_packet_num) {
+      log_i("ERROR: MY_SSDV_packet_count > %d\n", MY_SSDV_max_packet_num);
+      break; 
+    } 
+  }
+
+  log_i("Produced %d SSDV packets\n", MY_SSDV_packet_count);
+  log_i("END-SSDV-i%d-q%d-l%d-p%d\n", MY_SSDV_image_id, MY_SSDV_quality, MY_SSDV_packet_length, MY_SSDV_packet_count);
+  MY_SSDV_image_id++;  
+  return (1);
+}
+
+#ifdef APP_HTTPD_STREAM_SSDV
+
+static esp_err_t ssdv_handler(httpd_req_t *req)
+{
+    if (!ssdv_buf || !ssdv_buf_used_size)
+    {
+        httpd_resp_send_404(req);
+        return ESP_FAIL;
+    }
+
+    httpd_resp_set_type(req, "application/octet-stream");
+
+    httpd_resp_set_hdr(
+        req,
+        "Content-Disposition",
+        "attachment; filename=\"capture.ssdv\""
+    );
+
+    return httpd_resp_send(
+        req,
+        (const char *)ssdv_buf,
+        ssdv_buf_used_size
+    );
+}
+#endif
+#endif
+
 static esp_err_t capture_handler(httpd_req_t *req) {
   camera_fb_t *fb = NULL;
   esp_err_t res = ESP_OK;
@@ -204,6 +367,25 @@ static esp_err_t capture_handler(httpd_req_t *req) {
 #if ARDUHAL_LOG_LEVEL >= ARDUHAL_LOG_LEVEL_INFO
     fb_len = fb->len;
 #endif
+
+  // Added to check content of fb->buf and encode in SSDV to compare packet content
+  uint32_t crc=0;
+
+  for (size_t i = 0; i < fb->len; i++) {
+    crc = crc * 33 + fb->buf[i];
+  }  
+
+  log_i("JPEG len=%u width=%u height=%u format=%u CHK=%08X\n",
+    fb->len,
+    fb->width,
+    fb->height,
+    fb->format,
+    crc);
+
+#ifdef APP_HTTPD_WITH_SSDV_ENCODE
+    int r = encode_cam_data(fb->buf, fb->len);
+#endif
+  // End of addition
     res = httpd_resp_send(req, (const char *)fb->buf, fb->len);
   } else {
     jpg_chunking_t jchunk = {req, 0};
@@ -358,6 +540,12 @@ static esp_err_t cmd_handler(httpd_req_t *req) {
     }
   } else if (!strcmp(variable, "quality")) {
     res = s->set_quality(s, val);
+#ifdef APP_HTTPD_WITH_SSDV_ENCODE
+    //if (val > 7)
+    //  MY_SSDV_quality=7;
+    //else
+    //  MY_SSDV_quality=val;  
+#endif
   } else if (!strcmp(variable, "contrast")) {
     res = s->set_contrast(s, val);
   } else if (!strcmp(variable, "brightness")) {
@@ -464,6 +652,8 @@ static esp_err_t status_handler(httpd_req_t *req) {
     p += print_reg(p, s, 0x132, 0xFF);
   }
 
+  // C. Pham, use same order from the CameraWebServer application (OV3660)
+  // added vflip and denoise
   p += sprintf(p, "\"xclk\":%u,", s->xclk_freq_hz / 1000000);
   p += sprintf(p, "\"pixformat\":%u,", s->pixformat);
   p += sprintf(p, "\"framesize\":%u,", s->status.framesize);
@@ -472,23 +662,25 @@ static esp_err_t status_handler(httpd_req_t *req) {
   p += sprintf(p, "\"contrast\":%d,", s->status.contrast);
   p += sprintf(p, "\"saturation\":%d,", s->status.saturation);
   p += sprintf(p, "\"sharpness\":%d,", s->status.sharpness);
+  p += sprintf(p, "\"denoise\":%d,", s->status.denoise);
+  p += sprintf(p, "\"ae_level\":%d,", s->status.ae_level);
+  p += sprintf(p, "\"gainceiling\":%u,", s->status.gainceiling);  
   p += sprintf(p, "\"special_effect\":%u,", s->status.special_effect);
-  p += sprintf(p, "\"wb_mode\":%u,", s->status.wb_mode);
   p += sprintf(p, "\"awb\":%u,", s->status.awb);
+  p += sprintf(p, "\"dcw\":%u,", s->status.dcw);  
   p += sprintf(p, "\"awb_gain\":%u,", s->status.awb_gain);
+  p += sprintf(p, "\"wb_mode\":%u,", s->status.wb_mode);  
   p += sprintf(p, "\"aec\":%u,", s->status.aec);
   p += sprintf(p, "\"aec2\":%u,", s->status.aec2);
-  p += sprintf(p, "\"ae_level\":%d,", s->status.ae_level);
   p += sprintf(p, "\"aec_value\":%u,", s->status.aec_value);
   p += sprintf(p, "\"agc\":%u,", s->status.agc);
   p += sprintf(p, "\"agc_gain\":%u,", s->status.agc_gain);
-  p += sprintf(p, "\"gainceiling\":%u,", s->status.gainceiling);
-  p += sprintf(p, "\"bpc\":%u,", s->status.bpc);
-  p += sprintf(p, "\"wpc\":%u,", s->status.wpc);
   p += sprintf(p, "\"raw_gma\":%u,", s->status.raw_gma);
   p += sprintf(p, "\"lenc\":%u,", s->status.lenc);
   p += sprintf(p, "\"hmirror\":%u,", s->status.hmirror);
-  p += sprintf(p, "\"dcw\":%u,", s->status.dcw);
+  p += sprintf(p, "\"vflip\":%u,", s->status.vflip);    
+  p += sprintf(p, "\"bpc\":%u,", s->status.bpc);
+  p += sprintf(p, "\"wpc\":%u,", s->status.wpc);
   p += sprintf(p, "\"colorbar\":%u", s->status.colorbar);
 #if CONFIG_LED_ILLUMINATOR_ENABLED
   p += sprintf(p, ",\"led_intensity\":%u", led_duty);
@@ -737,6 +929,15 @@ void startCameraServer() {
 #endif
   };
 
+#if defined APP_HTTPD_WITH_SSDV_ENCODE && defined APP_HTTPD_STREAM_SSDV
+httpd_uri_t ssdv_uri = {
+    .uri       = "/ssdv",
+    .method    = HTTP_GET,
+    .handler   = ssdv_handler,
+    .user_ctx  = NULL
+};
+#endif
+
   httpd_uri_t stream_uri = {
     .uri = "/stream",
     .method = HTTP_GET,
@@ -836,6 +1037,9 @@ void startCameraServer() {
     httpd_register_uri_handler(camera_httpd, &cmd_uri);
     httpd_register_uri_handler(camera_httpd, &status_uri);
     httpd_register_uri_handler(camera_httpd, &capture_uri);
+#if defined APP_HTTPD_WITH_SSDV_ENCODE && defined APP_HTTPD_STREAM_SSDV   
+    httpd_register_uri_handler(camera_httpd, &ssdv_uri);
+#endif    
     httpd_register_uri_handler(camera_httpd, &bmp_uri);
 
     httpd_register_uri_handler(camera_httpd, &xclk_uri);

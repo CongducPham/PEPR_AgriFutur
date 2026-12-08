@@ -5,7 +5,7 @@
     "topic": "devices/#"
   },
   "remote_mqtt": {
-    "host": "broker.hivemq.com",
+    "host": "test.mosquitto.org",
     "port": 1883,
     "keepalive": 60,
     "qos": 0,

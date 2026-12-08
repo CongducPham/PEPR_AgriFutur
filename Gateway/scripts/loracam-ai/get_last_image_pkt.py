@@ -1,3 +1,11 @@
+# usage: python get_last_image_pkt.py 192.168.0.29 67b6fe8568f3190a22e91c6f
+#   - the script extracts all the image packets of the last received image
+#   - it will write to a txt file where each line is the hexstring of each packet,
+#     including the 4-byte packet header: e.g. 2026-12-05-22-33-48-image-pkt.txt
+#   - then, image_pkt_to_image_hexstring.py can be used to read the output txt
+#     file to produce the hexstring version of the image file, stripping out the
+#     4-byte packet header
+#
 import requests
 import json
 import sys
@@ -159,6 +167,7 @@ if len(sys.argv) > 2:
     if prefix[0] == 'F':
         for vals in sens_values:
             if vals["value"][:2].upper() == prefix:
+                print(vals["value"])
                 last_image_raw += vals["value"] + "\n"
                 if not first_chunk_parsed:
                     first_chunk_parsed = True
@@ -182,13 +191,13 @@ if len(sys.argv) > 2:
     
                     last_image_date = time_first.strftime("%Y-%m-%d-%H-%M-%S")
     
-        outputFile = "{0}_image_pkt.txt".format(last_image_date)
+        outputFile = "{0}-image-pkt.txt".format(last_image_date)
     
         with open(outputFile, "w") as outfile:
             outfile.write(last_image_raw)
     
         print(outputFile)
-        print("display in dat file: python image_pkt_to_image_dat.py ", outputFile)
+        print("use python image_pkt_to_image_hexstring.py to build CRAN_ENCODING or SSDV image file")
         
     else:
         print("prefix seems not valid") 

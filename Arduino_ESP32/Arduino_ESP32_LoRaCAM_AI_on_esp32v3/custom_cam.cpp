@@ -1,6 +1,8 @@
 #include "custom_cam.h"
+
+#ifdef WITH_CUSTOM_CAM
+
 #include "mqc.h"
-#include "ConfigSettings.h" 
 
 ///////////////////////////////////////////////////////////////////
 // ENCRYPTION CONFIGURATION AND KEYS FOR LORAWAN
@@ -9,6 +11,7 @@
     #define WITH_AES
   #endif
 #endif
+
 #ifdef WITH_AES
   #include "local_lorawan.h"
 #endif
@@ -68,8 +71,9 @@ bool detectedIntrusion = false;
 uint16_t histoRefImage[255];
 uint16_t histoInImage[255];
 long refImageLuminosity;
-long inImageLuminosity;
 #endif
+
+long inImageLuminosity;
 
 unsigned long totalPacketizationDuration=0;
 unsigned int packetcount = 0;
@@ -379,7 +383,7 @@ void SendPacket() {
 // for instance, if Q=20 (0x14) and the 9th (seq number 8, 0x08) image packet is: 
 //    0022 0027AF25AA94FACC74BCF579746ADB7B0D9998D77E4A04204A2046D5A646BD1E7E63
 // then the generated payload is (with framing bytes and without WITH_SRC_ADDR)
-// the first byte (here F7) is actually random between F0 and FF for each new image, set in encode_image()
+// the first byte (here F7) is actually random between F0 and FF for each new image, set in custom_encode_image()
 //    F7 08 14 22 0027AF25AA94FACC74BCF579746ADB7B0D9998D77E4A04204A2046D5A646BD1E7E63
 // in LoRaWAN mode, the payload will be first encrypted (using AppSkey and NwkSkey in local_lorawan.cpp)
 //    4AE8470A64FD1149F243E5E815745D6D94B67C941698EE43EC973B4CCB4FACE42F7249628CF5
@@ -410,7 +414,7 @@ void SendPacket() {
             dataSize += sizeof(pktPreamble);
         }
 #ifdef DISPLAY_PKT
-        Serial.print(F("Building packet : "));
+        Serial.print(F("Building packet #"));
         Serial.println(packetcount);
 #endif
         // high part
@@ -428,7 +432,7 @@ void SendPacket() {
         }
         Serial.println("");
 
-        Serial.print(F("Sending packet : "));
+        Serial.print(F("Sending packet #"));
         Serial.println(packetcount);
 #endif
 
@@ -616,7 +620,7 @@ int FillPacket(int Block[8][8], bool *full) {
     return 0;
 }
 
-int encode_ucam_file_data() {
+int encode_cam_data() {
     unsigned int err, offset;
     bool RTS;
     float CompressionRate;
@@ -636,10 +640,11 @@ int encode_ucam_file_data() {
     // reset for a new image
     inter_binary_pkt = DEFAULT_INTER_PKT_TIME;    
 
-    Serial.print(F("Encoding picture data, Quality Factor is : "));
+    Serial.print(F("encode_cam_data() CUSTOM CRAN\n"));
+    Serial.print(F("Quality Factor is: "));
     Serial.println(QualityFactor);
 
-    Serial.print(F("MSS for packetization is : "));
+    Serial.print(F("MSS for packetization is: "));
     Serial.println(MSS);
 
     startCamGlobalEncodeTime = millis();
@@ -695,7 +700,7 @@ int encode_ucam_file_data() {
             totalEncodeDuration += millis() - startEncodeTime;
 
 #ifdef DISPLAY_BLOCK
-            Serial.println(F("encode_ucam_file_data():"));
+            Serial.println(F("encode_cam_data():"));
 
             for (int u = 0; u < 8; u++) {
                 for (int v = 0; v < 8; v++) {
@@ -746,11 +751,10 @@ int encode_ucam_file_data() {
 
     return 0;
 }
-
+#else
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////
 // OLD CRAN ENCODING, NEED MORE MEMORY
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////
-#else
 
 #define a4 1.38703984532215
 #define a7 -0.275899379282943
@@ -1186,7 +1190,7 @@ unsigned int JPEGpacketization(OutImageStruct *InputImage, unsigned int BlockOff
     return (BlockOffset);
 }
 
-int encode_ucam_file_data() {
+int encode_cam_data() {
     unsigned int offset = 0;
     float CompressionRate;
     long startCamGlobalEncodeTime = 0;
@@ -1402,7 +1406,7 @@ void set_quality_factor(uint8_t Q) {
     QualityFactor=Q;
 }
 
-int encode_image(uint8_t* buf, bool transmit) {
+int custom_encode_image(uint8_t* buf, bool transmit) {
 
     int imageStatus = 1;
 
@@ -1428,6 +1432,8 @@ int encode_image(uint8_t* buf, bool transmit) {
         inImage.data[i]=start_of_image+inImage.imageHsize*i;
     }
 #endif
+
+    inImageLuminosity = 0;
 
 #ifdef LUM_HISTO
     computeHistogram(histoInImage, inImage);
@@ -1458,7 +1464,7 @@ int encode_image(uint8_t* buf, bool transmit) {
     pktPreamble[0] = 0xF0 + randNumber;
     Serial.printf("Packet image prefix will be %.2X\n", pktPreamble[0]);
     // actually r will always be 0
-    int r = encode_ucam_file_data();
+    int r = encode_cam_data();
 
 #if defined TRANSMIT_IMAGE_INDICATION_WAZIGATE && defined USE_XLPP
     if (transmit) {
@@ -1498,12 +1504,16 @@ int encode_image(uint8_t* buf, bool transmit) {
 #else        
         delay(5000);
 #endif
+#ifdef WITH_LORA_MODULE      
         if (LT.transmit(lpp.buf, pl, 10000, MAX_DBM, WAIT_TX))
             return 0;
         else
             // the only case where the function can return 1
             return 1;
+#endif            
     }
 #endif 
     return r;   
 }
+
+#endif // WITH_CUSTOM_CAM

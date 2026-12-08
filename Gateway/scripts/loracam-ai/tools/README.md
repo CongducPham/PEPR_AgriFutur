@@ -1,8 +1,10 @@
+Very quick start
+---
 You can try the following example:
 
-	> ./decode_to_bmp 2025-02-28-11-00-41_image_dat.txt 128x128-ESP32S3-test.bmp 
+	> ./decode_to_bmp 2025-02-28-11-00-41_LoRaCAM_AI_DEV_2DAA.txt 128x128-ESP32S3-test.bmp 
 
-to produce decode-2025-02-28-11-00-41_image_dat.txt-P49-S1699.bmp
+to produce `decode-2025-02-28-11-00-41_LoRaCAM_AI_DEV_2DAA.txt-P49-S1699.bmp`
 
 On the gateway, `decode_to_bmp` is the only tool that is needed to decode the encoded image file.
 

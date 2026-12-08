@@ -22,5 +22,5 @@ sensor loracam:
 camera:
   - platform: local_file
     name: YYNAME
-    file_path: /config/www/loracam-ai/last-YYNAME-image.bmp
+    file_path: /config/www/loracam-ai/last-YYNAME-image
 ## end loracam block

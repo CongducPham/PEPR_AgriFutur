@@ -21,6 +21,9 @@ sudo systemctl enable loracam-ai-service.service
 # sudo systemctl enable loracam-ai-service
 # it is safer to reboot
 
+# if you modify loracam-ai-service.sh then
+# sudo systemctl restart loracam-ai-service
+
 echo "Reboot to have the service available"
 echo "Now you can simply test with ./loracam-ai-service.sh"
 echo "CTRL-C to exit"

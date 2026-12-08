@@ -24,9 +24,9 @@ else
     DEVICE_NAME=`/home/pi/scripts/show_device_by_id.sh $loracam name | tr -d '\"'`
     LAST_DECODED_FILENAME=`cat LAST_DECODED_FILENAME.txt`
     echo "copy $LAST_DECODED_FILENAME"
-    echo "to /opt/homeassistant/config/www/loracam-ai and as last-${DEVICE_NAME}-image.bmp"
+    echo "to /opt/homeassistant/config/www/loracam-ai and as last-${DEVICE_NAME}-image"
     sudo cp $LAST_DECODED_FILENAME /opt/homeassistant/config/www/loracam-ai/
-    sudo cp $LAST_DECODED_FILENAME /opt/homeassistant/config/www/loracam-ai/last-${DEVICE_NAME}-image.bmp
+    sudo cp $LAST_DECODED_FILENAME /opt/homeassistant/config/www/loracam-ai/last-${DEVICE_NAME}-image
   done
 fi
 

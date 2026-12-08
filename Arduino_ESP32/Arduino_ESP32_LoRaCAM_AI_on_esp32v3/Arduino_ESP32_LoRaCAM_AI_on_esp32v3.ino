@@ -20,11 +20,11 @@
  *
  *****************************************************************************
  *
- *  Version:                1.0
+ *  Version:                1.1
  *  Based on ESP32 CameraWebServer and Arduino_LoRa_ucamII (https://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/imagesensor.html)
  *  Design:                 C. Pham
  *  Implementation:         C. Pham
- *  Last update:            Fev. 18th, 2025
+ *  Last update:            Dec. 1st, 2026
  *
  *  IMPORTANT:  the default SF is set to SF12 to work with the default configuration of the single-channel gateway
  *              it may be necessary to decrease to SF10 to be within the 1% duty-cycle
@@ -89,11 +89,11 @@
 // ===========================
 // Enter your WiFi credentials
 // ===========================
-const char *ssid = "freebox_TYWCSM";   
-const char *password = "copernic";
+//const char *ssid = "freebox_TYWCSM";   
+//const char *password = "copernic";
 
-//const char *ssid = "iPhoneD";   
-//const char *password = "345hello";
+const char *ssid = "iPhoneD";   
+const char *password = "345hello";
 
 //app_httpd.cpp
 void startCameraServer();
@@ -103,10 +103,14 @@ void setupLedFlash(int pin);
 // LoRa + custom cam with optimized image encoding
 
 ////////////////////////////////////////////////////////////////////
-#define BOOT_START_MSG  "\nNewGen LoRaCAM-AI Sensor – Feb. 14th, 2025. C. Pham, UPPA, France\n"
+#define BOOT_START_MSG  "\nNewGen LoRaCAM-AI Sensor – Dec. 1st, 2026. C. Pham, UPPA, France\n"
 
 #ifdef WITH_CUSTOM_CAM
 #include "custom_cam.h"
+#endif
+
+#ifdef WITH_SSDV_CAM
+#include "ssdv_cam.h"
 #endif
 
 #ifdef WITH_LORA_MODULE
@@ -139,7 +143,23 @@ void setupLedFlash(int pin);
 #ifdef SX128X
   #include <SX128XLT.h>
   #include "SX128X_RadioSettings.h"
-#endif       
+#endif
+
+// create a library class instance called LT
+// to handle LoRa radio communications
+////////////////////////////////////////////
+#ifdef SX126X
+SX126XLT LT;
+#endif
+
+#ifdef SX127X
+SX127XLT LT;
+#endif
+
+#ifdef SX128X
+SX128XLT LT;
+#endif
+#endif // WITH_LORA_MODULE
 
 ///////////////////////////////////////////////////////////////////
 // CHANGE HERE THE NODE ADDRESS IN NO LORAWAN MODE
@@ -169,23 +189,6 @@ unsigned char DevAddr[4] = { 0x00, 0x00, 0x00, node_addr };
 ///////////////////////////////////////////////////////////////////
 #endif
 ///////////////////////////////////////////////////////////////////
-
-// create a library class instance called LT
-// to handle LoRa radio communications
-////////////////////////////////////////////
-#ifdef SX126X
-SX126XLT LT;
-#endif
-
-#ifdef SX127X
-SX127XLT LT;
-#endif
-
-#ifdef SX128X
-SX128XLT LT;
-#endif
-
-#endif //WITH_LORA_MODULE
 
 /*****************************
  _____           _      
@@ -523,7 +526,9 @@ void setup() {
 
     // Print a success message
     Serial.print(" successfully configured\n");
-#endif  //WITH_LORA_MODULE
+#else // WITH_LORA_MODULE
+    Serial.print("**Compiled without LoRa module support**\n");
+#endif
 
     camera_config_t config;
     config.ledc_channel = LEDC_CHANNEL_0;
@@ -556,17 +561,19 @@ void setup() {
     config.pixel_format = PIXFORMAT_GRAYSCALE;  // for getting BMP
 #endif
 #else // WITH_WEB_SERVER
+#ifdef WITH_SSDV_CAM
+    config.xclk_freq_hz = 10000000;
+    config.grab_mode = CAMERA_GRAB_LATEST;
+    config.pixel_format = PIXFORMAT_JPEG;  // for SSDV encoding     
+#else    
+    // WITH_CUSTOM_CAM uses the robust encoding scheme developed by CRAN
     config.xclk_freq_hz = 10000000;
     config.grab_mode = CAMERA_GRAB_LATEST;
     config.pixel_format = PIXFORMAT_GRAYSCALE;  // for getting BMP
-    // TODO
-    // for face detection/recognition, we may need to use PIXFORMAT_RGB565
-    // then convert into BMP for transmission, along with image cropping if necessary
-    //config.pixel_format = PIXFORMAT_RGB565; 
+#endif   
 #endif
-    //config.frame_size = FRAMESIZE_UXGA;
     // drop down frame size for higher initial frame rate
-    config.frame_size = FRAMESIZE_SVGA; 
+    config.frame_size = FRAMESIZE_320X320; 
     config.fb_location = CAMERA_FB_IN_PSRAM;
 
     // if PSRAM IC present, init with UXGA resolution and higher JPEG quality
@@ -578,10 +585,15 @@ void setup() {
             config.grab_mode = CAMERA_GRAB_LATEST;
         } else {
             // Limit the frame size when PSRAM is not available
-            config.frame_size = FRAMESIZE_QVGA;
+            config.frame_size = FRAMESIZE_240X240;
             config.fb_location = CAMERA_FB_IN_DRAM;
             config.fb_count = 1;
         }
+#if defined CAM_RES240X240
+        config.frame_size = FRAMESIZE_240X240;
+#else
+        config.frame_size = FRAMESIZE_128X128;
+#endif        
     } else {
         // Best option for face detection/recognition
 #if defined CAM_RES240X240
@@ -609,64 +621,159 @@ void setup() {
 
     sensor_t *s = esp_camera_sensor_get();
 
-    // https://randomnerdtutorials.com/esp32-cam-ov2640-camera-settings/
-    // somefow default settings from the CameraWebServer example
-    /*
-    s->set_brightness(s, 0);     // -2 to 2
-    s->set_contrast(s, 0);       // -2 to 2
-    s->set_saturation(s, 0);     // -2 to 2
-    s->set_special_effect(s, 0); // 0 to 6 (0 - No Effect, 1 - Negative, 2 - Grayscale, 3 - Red Tint, 4 - Green Tint, 5 - Blue Tint, 6 - Sepia)
-    s->set_whitebal(s, 1);       // 0 = disable , 1 = enable
-    s->set_awb_gain(s, 1);       // 0 = disable , 1 = enable
-    s->set_wb_mode(s, 0);        // 0 to 4 - if awb_gain enabled (0 - Auto, 1 - Sunny, 2 - Cloudy, 3 - Office, 4 - Home)
-    s->set_exposure_ctrl(s, 1);  // 0 = disable , 1 = enable
-    s->set_aec2(s, 0);           // 0 = disable , 1 = enable
-    s->set_ae_level(s, 0);       // -2 to 2
-    s->set_aec_value(s, 300);    // 0 to 1200
-    s->set_gain_ctrl(s, 1);      // 0 = disable , 1 = enable
-    s->set_agc_gain(s, 0);       // 0 to 30
-    s->set_gainceiling(s, (gainceiling_t)0);  // 0 to 6
-    s->set_bpc(s, 0);            // 0 = disable , 1 = enable
-    s->set_wpc(s, 1);            // 0 = disable , 1 = enable
-    s->set_raw_gma(s, 1);        // 0 = disable , 1 = enable
-    s->set_lenc(s, 1);           // 0 = disable , 1 = enable
-    s->set_hmirror(s, 0);        // 0 = disable , 1 = enable
-    s->set_vflip(s, 0);          // 0 = disable , 1 = enable
-    s->set_dcw(s, 1);            // 0 = disable , 1 = enable
-    s->set_colorbar(s, 0);       // 0 = disable , 1 = enable    
-    */
+    if (s->id.PID == OV2640_PID)
+        Serial.print("OV2640");
 
-#ifdef CUSTOM_CAM_CONFIG
-    // we will manually control
-    //
-    // Set brightness (-2 to 2)
-    s->set_brightness(s, -2); // Minimum brightness
-    s->set_contrast(s, 0);       // -2 to 2
-    s->set_saturation(s, 0);     // -2 to 2
-    s->set_special_effect(s, 0); // 0 to 6 (0 - No Effect, 1 - Negative, 2 - Grayscale, 3 - Red Tint, 4 - Green Tint, 5 - Blue Tint, 6 - Sepia)
-    s->set_whitebal(s, 1);       // 0 = disable , 1 = enable
-    s->set_awb_gain(s, 1);       // 0 = disable , 1 = enable
-    s->set_wb_mode(s, 0);        // 0 to 4 - if awb_gain enabled (0 - Auto, 1 - Sunny, 2 - Cloudy, 3 - Office, 4 - Home)
-    // Disable automatic exposure control (AEC)
-    s->set_exposure_ctrl(s, 0);
-    s->set_aec2(s, 0);           // 0 = disable , 1 = enable
-    s->set_ae_level(s, 0);       // -2 to 2
-    // Set manual exposure value (0 to 1200)
-    s->set_aec_value(s, 3); // Decrease value for lower brightness
-    // Disable automatic gain control (AGC)
-    s->set_gain_ctrl(s, 0);
-    // Set manual gain (0 to 30)
-    s->set_agc_gain(s, 1); // Decrease value for lower brightness
-    // Not usefull when automatic gain control (AGC) is disabled
-    s->set_gainceiling(s, (gainceiling_t)0);  // 0 to 6
-    s->set_bpc(s, 0);            // 0 = disable , 1 = enable
-    s->set_wpc(s, 1);            // 0 = disable , 1 = enable
-    s->set_raw_gma(s, 1);        // 0 = disable , 1 = enable
-    s->set_lenc(s, 1);           // 0 = disable , 1 = enable
-    s->set_hmirror(s, 0);        // 0 = disable , 1 = enable
-    s->set_vflip(s, 0);          // 0 = disable , 1 = enable
-    s->set_dcw(s, 1);            // 0 = disable , 1 = enable
-    s->set_colorbar(s, 0);       // 0 = disable , 1 = enable   
+    if (s->id.PID == OV3660_PID)
+        Serial.print("OV3660");
+    
+    if (s->id.PID == OV5640_PID) 
+        Serial.print("OV5640");     
+
+    Serial.println(" detected");    
+
+#if defined ORIGINAL_CAM_CONFIG && not defined WITH_WEB_SERVER
+    if (s->id.PID == OV2640_PID) {
+    // https://randomnerdtutorials.com/esp32-cam-ov2640-camera-settings/
+      // default settings from the CameraWebServer example
+      s->set_quality(s, 10);       // 4 to 63, lower number means higher quality      
+      s->set_brightness(s, 0);     // -2 to 2
+      s->set_contrast(s, 0);       // -2 to 2
+      s->set_saturation(s, 0);     // -2 to 2
+      s->set_sharpness(s, 0);      // not in CameraWebServer    
+      s->set_denoise(s, 0);        // not in CameraWebServer 
+      s->set_special_effect(s, 0); // 0 to 6 (0 - No Effect, 1 - Negative, 2 - Grayscale, 3 - Red Tint, 4 - Green Tint, 5 - Blue Tint, 6 - Sepia)
+      s->set_whitebal(s, 1);       // AWB, 0 = disable , 1 = enable
+      s->set_awb_gain(s, 1);       // AWB Gain, 0 = disable , 1 = enable
+      s->set_wb_mode(s, 0);        // 0 to 4 - if awb_gain enabled (0 - Auto, 1 - Sunny, 2 - Cloudy, 3 - Office, 4 - Home)
+      s->set_exposure_ctrl(s, 1);  // AEC SENSOR, 0 = disable , 1 = enable
+      s->set_aec_value(s, 168);    // if AEC SENSOR disable - 0 to 1200, decrease value for lower brightness
+      s->set_aec2(s, 0);           // AEC DSP, 0 = disable , 1 = enable
+      s->set_ae_level(s, 0);       // AE Level, -2 to 2
+      s->set_gain_ctrl(s, 1);      // AGC 0 = disable , 1 = enable
+      s->set_agc_gain(s, 0);       // if AGC disable, 1 to 31, decrease value for lower brightness
+      s->set_gainceiling(s, (gainceiling_t)0);  // 0 to 128
+      s->set_bpc(s, 0);            // 0 = disable , 1 = enable
+      s->set_wpc(s, 1);            // 0 = disable , 1 = enable
+      s->set_raw_gma(s, 1);        // 0 = disable , 1 = enable
+      s->set_lenc(s, 1);           // 0 = disable , 1 = enable            
+      s->set_hmirror(s, 0);        // 0 = disable , 1 = enable
+      s->set_vflip(s, 0);          // 0 = disable , 1 = enable      
+      s->set_dcw(s, 1);            // Advanced awb 0 = disable , 1 = enable 
+      s->set_colorbar(s, 0);       // 0 = disable , 1 = enable
+    }
+
+    if (s->id.PID == OV3660_PID || s->id.PID == OV5640_PID) {
+      // set same parameters and use same order from the CameraWebServer application
+      // http://<esp32-ip>/status
+      // "quality":10,"brightness":1,"contrast":0,"saturation":-2,"sharpness":1,"denoise":0,"ae_level":0,"gainceiling":248,"special_effect":0,"awb":1,"awb_gain":0,
+      // "wb_mode":0,"aec":1,"aec2":0,"aec_value":490,"agc":1,"agc_gain":2,"bpc":1,"wpc":1,"raw_gma":1,"lenc":1,"hmirror":0,"dcw":1,"colorbar":0,"led_intensity":0   
+      s->set_quality(s, 10);       // 4 to 63, lower number means higher quality
+      s->set_brightness(s, 1);     // -3 to 3
+      s->set_contrast(s, 0);       // -3 to 3
+      s->set_saturation(s, -2);    // -4 to 4
+      s->set_sharpness(s, 1);      // -3 to 3    
+      s->set_denoise(s, 0);        // 0 to 8
+      s->set_ae_level(s, 0);       // Exposure Level, -5 to 5    
+      s->set_gainceiling(s, (gainceiling_t)248);  // 0 to 511
+      s->set_special_effect(s, 0); // 0 to 6 (0 - No Effect, 1 - Negative, 2 - Grayscale, 3 - Red Tint, 4 - Green Tint, 5 - Blue Tint, 6 - Sepia)
+      s->set_whitebal(s, 1);       // awb, 0 = disable , 1 = enable
+      s->set_dcw(s, 1);            // Advanced awb 0 = disable , 1 = enable      
+      s->set_awb_gain(s, 0);       // Manual AWB, 0 = disable , 1 = enable
+      s->set_wb_mode(s, 0);        // 0 to 4 - if awb_gain enabled (0 - Auto, 1 - Sunny, 2 - Cloudy, 3 - Office, 4 - Home)
+      s->set_exposure_ctrl(s, 1);  // aec, 0 = disable , 1 = enable 
+      s->set_aec2(s, 0);           // Night mode, 0 = disable , 1 = enable
+      s->set_aec_value(s, 490);    // if aec disable - 0 to 1536, decrease value for lower brightness
+      s->set_gain_ctrl(s, 1);      // agc, 0 = disable , 1 = enable
+      s->set_agc_gain(s, 2);       // if agc disable, 0 to 64, decrease value for lower brightness
+      s->set_raw_gma(s, 1);        // 0 = disable , 1 = enable     
+      s->set_lenc(s, 1);           // 0 = disable , 1 = enable
+      s->set_hmirror(s, 0);        // 0 = disable , 1 = enable
+      s->set_vflip(s, 0);          // 0 = disable , 1 = enable       
+      s->set_bpc(s, 1);            // 0 = disable , 1 = enable
+      s->set_wpc(s, 1);            // 0 = disable , 1 = enable
+      s->set_colorbar(s, 0);       // 0 = disable , 1 = enable       
+    }
+#endif
+
+#ifdef DEFAULT_CAMERA_MODEL_CORRECTION
+    // initial sensors are flipped vertically and colors are a bit saturated
+    if (s->id.PID == OV3660_PID) {
+        s->set_vflip(s, 1);        // flip it back
+        s->set_brightness(s, 1);   // up the brightness just a bit
+        s->set_saturation(s, -2);  // lower the saturation
+    }
+
+#if defined(CAMERA_MODEL_M5STACK_WIDE) || defined(CAMERA_MODEL_M5STACK_ESP32CAM)
+    s->set_vflip(s, 1);
+    s->set_hmirror(s, 1);
+#endif
+
+#if defined(CAMERA_MODEL_ESP32S3_EYE)
+    s->set_vflip(s, 1);
+#endif
+#endif
+
+#ifdef CUSTOMIZED_CAM_CONFIG
+    // You can change default values here
+    if (s->id.PID == OV2640_PID) {
+      s->set_quality(s, 10);       // 4 to 63, lower number means higher quality      
+      s->set_brightness(s, 0);     // -2 to 2
+      s->set_contrast(s, 0);       // -2 to 2
+      s->set_saturation(s, 0);     // -2 to 2
+      s->set_sharpness(s, 0);      // not in CameraWebServer    
+      s->set_denoise(s, 0);        // not in CameraWebServer 
+      s->set_special_effect(s, 0); // 0 to 6 (0 - No Effect, 1 - Negative, 2 - Grayscale, 3 - Red Tint, 4 - Green Tint, 5 - Blue Tint, 6 - Sepia)
+      s->set_whitebal(s, 1);       // AWB, 0 = disable , 1 = enable
+      s->set_awb_gain(s, 1);       // AWB Gain, 0 = disable , 1 = enable
+      s->set_wb_mode(s, 0);        // 0 to 4 - if awb_gain enabled (0 - Auto, 1 - Sunny, 2 - Cloudy, 3 - Office, 4 - Home)
+      s->set_exposure_ctrl(s, 1);  // AEC SENSOR, 0 = disable , 1 = enable
+      s->set_aec_value(s, 168);    // if AEC SENSOR disable - 0 to 1200, decrease value for lower brightness
+      s->set_aec2(s, 0);           // AEC DSP, 0 = disable , 1 = enable
+      s->set_ae_level(s, 0);       // AE Level, -2 to 2
+      s->set_gain_ctrl(s, 1);      // AGC 0 = disable , 1 = enable
+      s->set_agc_gain(s, 0);       // if AGC disable, 1 to 31, decrease value for lower brightness
+      s->set_gainceiling(s, (gainceiling_t)0);  // 0 to 128
+      s->set_bpc(s, 0);            // 0 = disable , 1 = enable
+      s->set_wpc(s, 1);            // 0 = disable , 1 = enable
+      s->set_raw_gma(s, 1);        // 0 = disable , 1 = enable
+      s->set_lenc(s, 1);           // 0 = disable , 1 = enable            
+      s->set_hmirror(s, 0);        // 0 = disable , 1 = enable
+      s->set_vflip(s, 0);          // 0 = disable , 1 = enable      
+      s->set_dcw(s, 1);            // Advanced awb 0 = disable , 1 = enable 
+      s->set_colorbar(s, 0);       // 0 = disable , 1 = enable   
+    }
+
+    if (s->id.PID == OV3660_PID || s->id.PID == OV5640_PID) {
+      s->set_quality(s, 10);       // 4 to 63, lower number means higher quality
+      s->set_brightness(s, 1);     // -3 to 3
+      s->set_contrast(s, 0);       // -3 to 3
+      s->set_saturation(s, -2);    // -4 to 4
+      s->set_sharpness(s, 1);      // -3 to 3    
+      s->set_denoise(s, 0);        // 0 to 8
+      s->set_ae_level(s, 0);       // Exposure Level, -5 to 5    
+      s->set_gainceiling(s, (gainceiling_t)248);  // 0 to 511
+      s->set_special_effect(s, 0); // 0 to 6 (0 - No Effect, 1 - Negative, 2 - Grayscale, 3 - Red Tint, 4 - Green Tint, 5 - Blue Tint, 6 - Sepia)
+      s->set_whitebal(s, 1);       // awb, 0 = disable , 1 = enable
+      s->set_dcw(s, 1);            // Advanced awb 0 = disable , 1 = enable      
+      s->set_awb_gain(s, 0);       // Manual AWB, 0 = disable , 1 = enable
+      s->set_wb_mode(s, 0);        // 0 to 4 - if awb_gain enabled (0 - Auto, 1 - Sunny, 2 - Cloudy, 3 - Office, 4 - Home)
+      s->set_exposure_ctrl(s, 1);  // aec, 0 = disable , 1 = enable 
+      s->set_aec2(s, 0);           // Night mode, 0 = disable , 1 = enable
+      if (s->id.PID == OV3660_PID)
+        s->set_aec_value(s, 490);  // if aec disable - 0 to 1536, decrease value for lower brightness
+      if (s->id.PID == OV5640_PID)
+        s->set_aec_value(s, 885);  // if aec disable - 0 to 1920, decrease value for lower brightness      
+      s->set_gain_ctrl(s, 1);      // agc, 0 = disable , 1 = enable
+      s->set_agc_gain(s, 2);       // if agc disable, 0 to 64, decrease value for lower brightness
+      s->set_raw_gma(s, 1);        // 0 = disable , 1 = enable     
+      s->set_lenc(s, 1);           // 0 = disable , 1 = enable
+      s->set_hmirror(s, 0);        // 0 = disable , 1 = enable
+      s->set_vflip(s, 0);          // 0 = disable , 1 = enable       
+      s->set_bpc(s, 1);            // 0 = disable , 1 = enable
+      s->set_wpc(s, 1);            // 0 = disable , 1 = enable
+      s->set_colorbar(s, 0);       // 0 = disable , 1 = enable 
+    }
 #endif
 
     /*
@@ -683,22 +790,6 @@ void setup() {
         delay(1000);
     }      
     */
-
-    // initial sensors are flipped vertically and colors are a bit saturated
-    if (s->id.PID == OV3660_PID) {
-        s->set_vflip(s, 1);        // flip it back
-        s->set_brightness(s, 1);   // up the brightness just a bit
-        s->set_saturation(s, -2);  // lower the saturation
-    }
-
-#if defined(CAMERA_MODEL_M5STACK_WIDE) || defined(CAMERA_MODEL_M5STACK_ESP32CAM)
-    s->set_vflip(s, 1);
-    s->set_hmirror(s, 1);
-#endif
-
-#if defined(CAMERA_MODEL_ESP32S3_EYE)
-    s->set_vflip(s, 1);
-#endif
 
 // Setup LED FLash if LED pin is defined in camera_pins.h
 #if defined(LED_GPIO_NUM)
@@ -727,12 +818,106 @@ void setup() {
     Serial.println("' to connect");
 #endif
 
+#ifdef DISPLAY_CAMERA_STATUS
+    Serial.println("===== SENSOR STATUS =====");
+    // Resolution
+    Serial.printf("framesize=%d\n", s->status.framesize);
+    // set_framesize() – Resolution in CameraWebServer
+
+    // JPEG quality
+    Serial.printf("quality=%d\n", s->status.quality);
+    // set_quality()
+
+    // Image tuning
+    Serial.printf("brightness=%d\n", s->status.brightness);
+    // set_brightness()
+
+    Serial.printf("contrast=%d\n", s->status.contrast);
+    // set_contrast()
+
+    Serial.printf("saturation=%d\n", s->status.saturation);
+    // set_saturation()
+
+    Serial.printf("sharpness=%d\n", s->status.sharpness);
+    // set_sharpness()
+
+    Serial.printf("denoise=%d\n", s->status.denoise);
+    // set_denoise()
+
+    Serial.printf("ae_level=%d\n", s->status.ae_level);
+    // set_ae_level() – Exposure Level in CameraWebServer for OV3660 & OV5640 – AE Level for OV2640
+
+    Serial.printf("gainceiling=%d\n", s->status.gainceiling);
+    // set_gainceiling()
+
+    // Effects
+    Serial.printf("special_effect=%d\n", s->status.special_effect);
+    // set_special_effect()
+
+    // White balance
+    Serial.printf("awb=%d\n", s->status.awb);
+    // set_whitebal() – AWB Enable in CameraWebServer
+
+    // DSP scaling
+    Serial.printf("dcw=%d\n", s->status.dcw);
+    // set_dcw_dsp() – Advanced AWB in CameraWebServer for OV3660 & OV5640 – DCW (Downsize EN) for OV2640   
+
+    Serial.printf("awb_gain=%d\n", s->status.awb_gain);
+    // set_awb_gain() – Manual AWB in CameraWebServer for OV3660 & OV5640 – AWB Gain for OV2640
+
+    Serial.printf("wb_mode=%d\n", s->status.wb_mode);
+    // set_wb_mode() – AWB Mode (when Manual AWB) in CameraWebServer for OV3660 & OV5640 – WB Mode for OV2640
+
+    // Exposure
+    Serial.printf("aec=%d\n", s->status.aec);
+    // set_exposure_ctrl() – AEC Enable in CameraWebServer for OV3660 & OV5640 – AEC SENSOR for OV2640
+
+    Serial.printf("aec2=%d\n", s->status.aec2);
+    // set_aec2() – Night Mode in CameraWebServer for OV3660 & OV5640 – AEC DSP for OV2640
+
+    Serial.printf("aec_value=%d\n", s->status.aec_value);
+    // set_aec_value() – Manuel Exposure (when AEC Enable) in CameraWebServer
+
+    // Gain
+    Serial.printf("agc=%d\n", s->status.agc);
+    // set_gain_ctrl() – AGC in CameraWebServer
+
+    Serial.printf("agc_gain=%d\n", s->status.agc_gain);
+    // set_agc_gain() – Gain (when not AGC) in CameraWebServer
+
+    Serial.printf("raw_gma=%d\n", s->status.raw_gma);
+    // set_raw_gma_dsp() – GMA Enable in CameraWebServer for OV3660 & OV5640 – Raw GMA for OV2640
+
+    Serial.printf("lenc=%d\n", s->status.lenc);
+    // set_lenc_dsp() – Lens Correction in CameraWebServer
+
+    // Orientation
+    Serial.printf("hmirror=%d\n", s->status.hmirror);
+    // set_hmirror() – H-Mirror in CameraWebServer
+
+    Serial.printf("vflip=%d\n", s->status.vflip);
+    // set_vflip() – V-Flip in CameraWebServer
+    
+    // DSP processing
+    Serial.printf("bpc=%d\n", s->status.bpc);
+    // set_bpc_dsp() – BPC in CameraWebServer
+
+    Serial.printf("wpc=%d\n", s->status.wpc);
+    // set_wpc_dsp() - WPC in CameraWebServer
+
+    // Test pattern
+    Serial.printf("colorbar=%d\n", s->status.colorbar);
+    // set_colorbar() – Color Bar in CameraWebServer
+
+    Serial.println("=========================");
+#endif
+
 #if defined(WITH_CUSTOM_CAM)
     init_custom_cam();
 #endif
 
-#ifdef WITH_AES
-    local_lorawan_init();
+#if defined(WITH_SSDV_CAM)
+    init_ssdv_cam();
 #endif
 
     pinMode(LED_BUILTIN, OUTPUT);
@@ -749,7 +934,7 @@ void setup() {
 
 void loop() {
 
-#ifdef WITH_CUSTOM_CAM
+#if defined WITH_CUSTOM_CAM || defined WITH_SSDV_CAM
 
   unsigned long interCamCaptureTime;
   unsigned long nextCamCaptureTime;
@@ -903,6 +1088,16 @@ void loop() {
 #if ARDUHAL_LOG_LEVEL >= ARDUHAL_LOG_LEVEL_INFO
   uint64_t fr_start = esp_timer_get_time();
 #endif
+
+  // for warmup to allow for AWB/AEC/AGC to stabilize
+  for (int i = 0; i < 10; i++) {
+      Serial.print("**Applying mitigation for AWB/AEC convergence**\n");
+      camera_fb_t *tmp = esp_camera_fb_get();
+      if (tmp)
+        esp_camera_fb_return(tmp);
+      delay(100);
+  }
+
   fb = esp_camera_fb_get();
   if (!fb) {
       log_e("Camera capture failed");
@@ -910,16 +1105,6 @@ void loop() {
 
   char ts[32];
   snprintf(ts, 32, "%lld.%06ld", fb->timestamp.tv_sec, fb->timestamp.tv_usec);
-
-  uint8_t *buf = NULL;
-  size_t buf_len = 0;
-  bool converted = frame2bmp(fb, &buf, &buf_len);
-
-  esp_camera_fb_return(fb);
-
-  if (!converted) {
-      log_e("BMP Conversion failed");
-  }
 
 #if defined LOW_POWER && defined LOW_POWER_DEEP_SLEEP
   Serial.print("Set camera in deep sleep power saving mode\n");
@@ -963,21 +1148,43 @@ void loop() {
   //here we pass buf as image buffer to our encoding procedure
   //second parameter true/false=enable/disable transmission of packets
   bool with_transmission = true;
-  int r = encode_image(buf, with_transmission);
+
+#ifdef WITH_SSDV_CAM
+#ifdef USE_TEST_JPG_ARRAY_TO_SSDV
+  Serial.println("**Use esp32s3sense128x128_jpg_image_array**");
+  int r = ssdv_encode_image((uint8_t*)esp32s3sense128x128_jpg_image_array, sizeof(esp32s3sense128x128_jpg_image_array), with_transmission);
+#else
+  int r = ssdv_encode_image(fb->buf, fb->len, with_transmission);
+#endif  
+#if ARDUHAL_LOG_LEVEL >= ARDUHAL_LOG_LEVEL_INFO
+  uint64_t fr_end = esp_timer_get_time();
+#endif
+  log_i("SSDV: %llums, %uB", (uint64_t)((fr_end - fr_start) / 1000), fb->len);   
+#else //WITH_SSDV_CAM
+  uint8_t *buf = NULL;
+  size_t buf_len = 0;
+  bool converted = frame2bmp(fb, &buf, &buf_len);
+
+  if (!converted) {
+      log_e("BMP Conversion failed");
+  }
+
+  int r = custom_encode_image(buf, with_transmission);
+  free(buf);
+#if ARDUHAL_LOG_LEVEL >= ARDUHAL_LOG_LEVEL_INFO
+  uint64_t fr_end = esp_timer_get_time();
+#endif
+  log_i("BMP: %llums, %uB", (uint64_t)((fr_end - fr_start) / 1000), buf_len);  
+#endif
   //
   ///////////////////////////////////////////////////////////////////
 
-  free(buf);
+  esp_camera_fb_return(fb);
 
   if (r)
       blinkLed(4, 150);
   else  
       blinkLed(2, 400);
-
-#if ARDUHAL_LOG_LEVEL >= ARDUHAL_LOG_LEVEL_INFO
-  uint64_t fr_end = esp_timer_get_time();
-#endif
-  log_i("BMP: %llums, %uB", (uint64_t)((fr_end - fr_start) / 1000), buf_len);
 
   ///////////////////////////////////////////////////////////////////
   // LOW-POWER BLOCK - DO NOT EDIT
@@ -1001,6 +1208,8 @@ void loop() {
   Serial.println(now_millis);
   Serial.println(nextCamCaptureTime);
 
+  unsigned long waiting_time;
+  
   // Even if we run as slave, we keep the ESP32 deep sleep just in case
   //
 #if defined LOW_POWER && defined LOW_POWER_DEEP_SLEEP
@@ -1012,8 +1221,6 @@ void loop() {
   LT.setSleep(CONFIGURATION_RETENTION);
   Serial.println("Set LoRa module in deep sleep");
 #endif
-  
-  unsigned long waiting_time;
 
   //how much do we still have to wait, in millisec?
   if (now_millis > nextCamCaptureTime) {
@@ -1058,7 +1265,9 @@ void loop() {
   
   // In deep sleep mode, this code will never happen
   Serial.print("Wake from power saving mode\n");
+#ifdef WITH_LORA_MODULE  
   LT.wake();   
+#endif  
 #else // LOW_POWER_DEEP_SLEEP
   Serial.print("Use delay() as power saving mode\n");
   waiting_time = nextCamCaptureTime-millis();
@@ -1066,9 +1275,9 @@ void loop() {
   delay(waiting_time);
 #endif // LOW_POWER_DEEP_SLEEP
 
-#else // WITH_CUSTOM_CAM
+#else // WITH_CUSTOM_CAM || WITH_SSDV_CAM
   // The original CameraWebServer example to test the camera
-  // Do nothing. Everything is done in another task by the web server
+  // Do nothing. Everything is done in another task by the call to startCameraServer(); in setup()
   delay(10000);
 #endif // WITH_CUSTOM_CAM
 }
