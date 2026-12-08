@@ -1,12 +1,16 @@
 # Introduction on LoRaCAM-AI prototyping and development process
 
-In the PEPR AgriFutur project, in addition to more traditional sensors (soil humidity/temperature, air temperature/humidity, C02, ...) we will develop an ESP32S3-based advanced image sensor with LoRa transmission and embedded AI capabilities (still in development). We call it LoRaCAM-AI. The objective is to used such image device to capture more advanced environmental conditions in order to better qualify and quantify the impact of agroecological practices.
+In the PEPR AgriFutur project, in addition to more traditional sensors (soil humidity/temperature, air temperature/humidity, C02, ...) we will develop an ESP32S3-based advanced image sensor with LoRa transmission and embedded AI capabilities. We call it LoRaCAM-AI. The objective is to used such image device to capture more advanced environmental conditions in order to better qualify and quantify the impact of agroecological practices.
 
-The work presented here is an update of our previous works on image transmission, first using IEEE 802.15.4 back in 2014, then LoRa in 2016:  [https://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/imagesensor.html](https://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/imagesensor.html) where a Teensy3.5 board was used with the uCamII from 4D System. Now, we will use state-of-the-art ESP32 microcontrollers to control the camera and run embedded AI processing.
+The work presented here is an update of our previous works on image transmission, first using IEEE 802.15.4 back in 2014, then LoRa in 2016:  [https://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/imagesensor.html](https://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/imagesensor.html) where a Teensy3.5 board was used with the uCamII from 4D System. Now, we will use state-of-the-art ESP32 microcontrollers to control the camera and run embedded AI processing. We also put a particular focus on easy deployment for the camera system and on power efficiency as we want to target several months of autonomy in battery-operated mode.
 
-The proposed image encoding format is adapted to low bandwidth and lossy networks. It is explained in detail in this previous [tools page](https://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/tools.html) where you could see the impact of the quality factor on image size and quality, and the robustness of the proposed image format in case of packet losses. We provide in the next sections an updated and synthetic description of these tools.
+There have been several LoRa+camera projects in the last years. Many of them use the SSDV (Slow Scan Digital Video) image encoding format that was initially introduced in High Altitude Balloning applications. They were quite inspiring and provided many useful information. We can for instance mention the [LoRa_SSDV project](https://github.com/TomasTT7/LoRa_SSDV) where the very resource constrained Arduino Pro Mini was used. Based on ESP32 microcontrollers, the [ESPCAM project](https://github.com/mkshrps/espcam/tree/master) from Mike Sharps is also a seminal work that has been inspiring for many other similar projects. 
 
-There have been several LoRa+camera projects in the last years. Many of them use the SSDV (Slow Scan Digital Video) image encoding format that was initially introduced in High Altitude Balloning applications. They were quite inspiring and provided many useful information. We can for instance mention the [LoRa_SSDV project](https://github.com/TomasTT7/LoRa_SSDV) where the very resource constrained Arduino Pro Mini was used. Based on ESP32 microcontrollers, the [ESPCAM project](https://github.com/mkshrps/espcam/tree/master) from Mike Sharps is also a seminal work that has been inspiring for many other similar projects. For our LoRaCAM-AI, we are using the encoding format that was developed by V. Lecuire from CRAN laboratory and that was used in the [2014 project](https://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/tools.html). It provides even higher robustness to packet losses when compared to SSDV but is limited to greyscale images. We also put a particular focus on easy deployment for the camera system and on power efficiency as we want to target several months of autonomy in battery-operated mode.
+LoRaCAM-AI proposes 2 image encoding formats. The first one is the encoding format that was developed by V. Lecuire from CRAN laboratory and that was used in the [2014 project](https://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/tools.html). Note that CRAN_ENCODING provides even higher robustness to packet losses when compared to SSDV but is limited to greyscale images. It is explained in detail in this previous [tools page](https://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/tools.html) where you could see the impact of the quality factor on image size and quality, and the robustness of the proposed image format in case of packet losses. The second one is the SSDV format in order to better support color images. We provide in the next sections an updated and synthetic description of the various tools to use the 2 image encoding formats.
+
+**Why grayscale?**: in the current setting, the color palette information is not sent in the encoded image because that would add 256*4=1024 bytes to send. Using gray scale has the advantage that it is possible to have a "standard" grayscale palette added when decoding the image at the receiver (e.g. the gateway for instance).
+
+**What if you need colors?**: we are testing the following approach: (i) capture an 8-bit BMP image in 256 colors, (ii) quantize the image to 64 colors, (iii) encode the image pixels, (iv) after sending the encoded image packets send the 256-bytes color palette (actually we can go down to 192 bytes). For the moment, if colors are needed, you can use the 2nd image encoding format which is SSDV.
 
 ## Which ESP32 Cam board?
 
@@ -44,7 +48,7 @@ In this wiring, you can see that D2 from the `XIAO ESP32-S3 Sense` is connected 
 
 ## Without power control by Arduino Pro Mini 
 
-To flash and test the basic version you need at least the `XIAO ESP32-S3 Sense`. You can start by flashing with USB the LoRaCAM-AI code which is in the [Arduino_ESP32_LoRaCAM_AI_on_esp32v3 folder](https://github.com/CongducPham/PEPR_AgriFutur/tree/main/Arduino_ESP32/Arduino_ESP32_LoRaCAM_AI_on_esp32v3). We are using the Arduino IDE v2.3.4. First, install the `esp32 by Expressif System` Arduino core library with the board manager if you do not have this library. Install at least version v3.0.0, latest version if fine. Then, select `XIAO_ESP32S3` as target board and do not forget to enable PSRAM. Flash the example as it is. In the default configuration, LoRaCAM-AI will take a picture, encode it with Quality Factor 20 and transmit the generated packets with LoRa (SF12BW125 868.1MHz) at the pace of 1 packet every 5s. You can see the encoding of the image and the transmission of packets in the Serial Monitor. The packet format with a small packet header is explained in `SendPacket()` function in `custom_cam.cpp` file.
+To flash and test the basic version you need at least the `XIAO ESP32-S3 Sense`. You can start by flashing with USB the LoRaCAM-AI code which is in the [Arduino_ESP32_LoRaCAM_AI_on_esp32v3 folder](https://github.com/CongducPham/PEPR_AgriFutur/tree/main/Arduino_ESP32/Arduino_ESP32_LoRaCAM_AI_on_esp32v3). We are using the Arduino IDE v2.3.4. First, install the `esp32 by Expressif System` Arduino core library with the board manager if you do not have this library. Install at least version v3.0.0, latest version if fine as we are not using the face recognition code. Then, select `XIAO_ESP32S3` as target board and do not forget to enable PSRAM. Flash the example as it is. In the default configuration, LoRaCAM-AI will take a picture, encode it using CRAN_ENCODING format with a Quality Factor of 20 and transmit the generated packets with LoRa (SF12BW125 868.1MHz) at the pace of 1 packet every 5s. You can see the encoding of the image and the transmission of packets in the Serial Monitor. The packet format with a small packet header is explained in `SendPacket()` function in `custom_cam.cpp` file.
 
 After transmission, LoRaCAM-AI will put itself in deep sleep mode for an hour. However, as indicated in the previous section, to achieve a real low power mode, an external Arduino Pro Mini is needed, which will be discussed in the next section. Even without the Arduino Pro Mini, when the XIAO is powered on, it will indicate through its activity pin (set to HIGH) that it is active, then, at the end of the image transmission, it will indicate through its activity pin (set to LOW) that it is ready to be powered off. Of course, without the Arduino Pro Mini, it will not be powered off and will then try to go in deep sleep.
 
@@ -91,14 +95,14 @@ encrypted payload
 calculate MIC with NwkSKey
 transmitted LoRaWAN-like packet:
 MHDR[1] | DevAddr[4] | FCtrl[1] | FCnt[2] | FPort[1] | EncryptedPayload | MIC[4]
-40 AA 2D 01 26 00 02 00 01 9D F3 7D 09 25 EC 73 25 54 F2 FD E0 FB 5D A2 BD F9 1E 8E 96 83 62 61 25 6F C7 FA 19 CD 21 5C BD E2 A1 5F 25 3F 7A 56 CB 2A 76 CB B2 78 67 
+40 AA 2D 01 26 00 02 00 01 9D F3 7D 09 25 EC 73 25 54 F2 FD E0 FB 5D A2 BD F9 1E 8E 96 83 62 61 25 6F C7 FA 19 CD 21 5C BD E2 A1 5F 25 3F 7A 56 CB 2A 76 CB B2 78 67
 CRC 7D74
 Packet Sent in 2466
 ...
 
 ```
 
-If you do not have a LoRa module and just want to test the LoRaCAM-AI without transmission, then in `ConfigSettings.h` comment `#define WITH_LORA_MODULE`. If you have a LoRa module but still do no want to transmit packet, then leave `#define WITH_LORA_MODULE` uncommented (default configuration) but indicate `bool with_transmission = false;` just before the call to `encode_image(buf, with_transmission);` in the `loop()` function. In both cases, you will see all steps, except that the transmission will not happen.
+If you do not have a LoRa module and just want to test the LoRaCAM-AI without transmission, then in `ConfigSettings.h` comment `#define WITH_LORA_MODULE`. If you have a LoRa module but still do no want to transmit packet, then leave `#define WITH_LORA_MODULE` uncommented (default configuration) but indicate `bool with_transmission = false;` just before the call to `custom_encode_image(buf, with_transmission);` in the `loop()` function. In both cases, you will see all steps, except that the transmission will not happen.
 
 ```
 NewGen LoRaCAM Sensor – Feb. 14th, 2025. C. Pham, UPPA, France
@@ -140,21 +144,23 @@ You can also watch this [video](https://iotsensingsystem.live-website.com/loraca
  
 ## Fine tuning camera parameters
 
-It may be necessary to fine tune the parameters for the camera (OV2640/OV3660/OV5640). In the [Arduino_ESP32_LoRaCAM_AI_on_esp32v3 code](https://github.com/CongducPham/PEPR_AgriFutur/tree/main/Arduino_ESP32/Arduino_ESP32_LoRaCAM_AI_on_esp32v3/), by default, the automatic exposure control and the automatic gain control are disabled. As we kept the [`CameraWebServer`](https://github.com/limengdu/SeeedStudio-XIAO-ESP32S3-Sense-camera) example developed by Espressif, you can configure the code to run the web server in order to set the camera parameters and capture BMP images with a web browser to determine which settings are suitable for your application.
+It may be necessary to fine tune the parameters for the camera (OV2640/OV3660/OV5640). In the [Arduino_ESP32_LoRaCAM_AI_on_esp32v3 code](https://github.com/CongducPham/PEPR_AgriFutur/tree/main/Arduino_ESP32/Arduino_ESP32_LoRaCAM_AI_on_esp32v3/) the code uses the default camera setting as defined by the `CameraWebServer` application but it is possible to define and use a custom setting. 
 
-First, open the LoRaCAM-AI code which is in the [Arduino_ESP32_LoRaCAM_AI_on_esp32v3 folder](https://github.com/CongducPham/PEPR_AgriFutur/tree/main/Arduino_ESP32/Arduino_ESP32_LoRaCAM_AI_on_esp32v3) with the Arduino IDE and edit `ConfigSettings.h` to uncomment `#define WITH_WEB_SERVER`. Flash the LoRaCAM-AI and you should see a message indicating the IP address on which the web server can be accessed. Open the web server with a web browser and you should see the well-known `CameraWebServer` [example welcome page](https://wiki.seeedstudio.com/xiao_esp32s3_camera_usage/).
+As we kept the [`CameraWebServer`](https://github.com/limengdu/SeeedStudio-XIAO-ESP32S3-Sense-camera) example developed by Espressif, you can configure the code to run the web server in order to set the camera parameters and capture BMP images with a web browser to determine which settings are suitable for your application.
+
+First, open the LoRaCAM-AI code which is in the [Arduino_ESP32_LoRaCAM_AI_on_esp32v3 folder](https://github.com/CongducPham/PEPR_AgriFutur/tree/main/Arduino_ESP32/Arduino_ESP32_LoRaCAM_AI_on_esp32v3) with the Arduino IDE. Change in the `Arduino_ESP32_LoRaCAM_AI_on_esp32v3.ino` code the WiFi SSID and password. Then edit `ConfigSettings.h` to uncomment `#define WITH_WEB_SERVER`. Flash the LoRaCAM-AI and you should see a message indicating the IP address on which the web server can be accessed once the device has connected to the indicated WiFi. Open the web server with a web browser and you should see the well-known `CameraWebServer` [example welcome page](https://wiki.seeedstudio.com/xiao_esp32s3_camera_usage/).
 
 <img src="https://github.com/CongducPham/PEPR_AgriFutur/blob/main/images/camerawebserver.png" width="600">
 
-From here it differs a little bit from the original `CameraWebServer` example because JPG capture (the `Get Still` button) and video streaming (the `Start Stream` button) are not available as the camera is configured for none JPG and grayscale images. So the only functionalities are to change the camera parameters and to use the BMP capture function which can be activated by entering in the URL bar of your web browser something like `http://192.168.0.31/bmp`. Hit the `ENTER` key on your host computer and the `capture.bmp` file should be downloaded into your download folder. Display the .bmp image and see whether the camera settings are good or not and repeat the operation until you are satisfied. Then, set in the `Arduino_ESP32_LoRaCAM_AI_on_esp32v3.ino` program the camera parameters you are happy with. Finally, do not forget to comment back in `ConfigSettings.h` the `#define WITH_WEB_SERVER` statement. Then flash the LoRaCAM-AI to have the normal mode of periodic image capture and transmission.
+From here it differs a little bit from the original `CameraWebServer` example because JPG capture (the `Get Still` button) and video streaming (the `Start Stream` button) are not available as the camera is configured for none JPG and grayscale images. So the only functionalities are to change the camera parameters and to use the BMP capture function which can be activated by entering in the URL bar of your web browser something like `http://192.168.0.31/bmp` (replace with the IP address of the LoRaCAM-AI). Hit the `ENTER` key on your host computer and the `capture.bmp` file should be downloaded into your download folder. Display the .bmp image and see whether the camera settings are good or not and repeat the operation until you are satisfied. Then, set in the `Arduino_ESP32_LoRaCAM_AI_on_esp32v3.ino` program the camera parameters you are happy with in the code section surrounded by `#ifdef CUSTOMIZED_CAM_CONFIG`. There are 2 codes, one for OV2640 and one for OV3660/OV5640. Finally, do not forget to comment back in `ConfigSettings.h` the `#define WITH_WEB_SERVER` statement as well as uncommenting the `#define CUSTOMIZED_CAM_CONFIG` statement for your custom settings to be applied. Then flash the LoRaCAM-AI to have the normal mode of periodic image capture and transmission.
 
 ## Receiving image data on WaziGate LoRa gateway
 
 This is discussed and presented in the this [README](https://github.com/CongducPham/PEPR_AgriFutur/blob/main/Gateway/scripts/loracam-ai/README.md) in the `Gateway` part.
  
-# Tools
+# Tools for CRAN_ENCODING image encoding format
 
-In the following section, we are presenting the main tools, that have been updated, and that are intended to be used on a computer to test the image tool chain:
+In the following section, we are presenting the main tools associated with the CRAN_ENCODING image encoding format that are intended to be used on a computer to test the image encoding/decoding tool chain:
 
 - `JPEGencoding`: encodes an 8bpp grayscale BMP image into the proposed image format
 - `decode_to_bmp`: decodes from the proposed image format back to BMP
@@ -162,19 +168,17 @@ In the following section, we are presenting the main tools, that have been updat
 
 **IMPORTANT NOTE**: to be encoded, the image must be in BMP format, in 8 bits per pixel, gray scale (256 colors), 256 colors palette, and must have the same horizontal and vertical dimension, e.g. 128x128, 240x240, ... If you create test images using various image software, but sure that the DIB header size is 40 bytes (image offset is 1078 bytes) which correspond to the common Windows format known as BITMAPINFOHEADER header (see [https://en.wikipedia.org/wiki/BMP_file_format](https://en.wikipedia.org/wiki/BMP_file_format)). With GIMP for instance, be sure to NOT include color space information (check "Do not write colour space information" option). When adding the BMP header of 14 bytes to the DIB header, the palette information starts after 54 bytes.
 
-**Why grayscale?**: in the current setting, the color palette information is not sent in the encoded image because that would add 256*4=1024 bytes to send. Using gray scale has the advantage that it is possible to have a "standard" grayscale palette added when decoding the image at the receiver (e.g. the gateway for instance).
-
 **Converting to BMP with ESP32S3**: Most of OVXXXX cameras that will be connected to the ESP32S3 (such as the OV2640) have built-in JPEG encoding capabilities and therefore will easily provide the capture image in JPEG format. With small image size and grayscale, the camera can also directly provide a frame buffer with raw image data. Anyway, the ESP32 camera lib provides conversion functions to easily convert from JPEG to BMP if needed (see usage of `fmt2bmp` in [https://github.com/espressif/esp32-camera/blob/master/conversions/to_bmp.c](https://github.com/espressif/esp32-camera/blob/master/conversions/to_bmp.c) for instance). Once the image is in BMP, it is easy to apply the proposed image encoding format, transmit each generated packet with LoRa and decode back to BMP at the receiver (e.g. the gateway for instance).
 
 ## Encoding a BMP image
 
-The `JPEGencoding.c` program is used to create a `.dat` file that will contain in text format the various packets to emulate the sending of encoded image packet by the image sensor using an optimized JPEG-like encoding technique. The author of the core components of the program is Vincent Lecuire, CRAN UMR 7039, Nancy-Université, CNRS. It has been slightly modified by C. Pham to add some useful features to automatize a number of steps. A reference to the article on the encoding technique is:
+The `JPEGencoding` program is used to create a `.dat` file that will contain in text format the encoded image packets using an optimized JPEG-like encoding technique. The author of the core components of the program is Vincent Lecuire, CRAN UMR 7039, Nancy-Université, CNRS. It has been slightly modified by C. Pham to add some useful features to automatize a number of steps. The LoRaCAM-AI device uses approximately the same code to encode the bitmap image taken by the camera (see [custom_cam.cpp](https://github.com/CongducPham/PEPR_AgriFutur/blob/main/Arduino_ESP32/Arduino_ESP32_LoRaCAM_AI_on_esp32v3/custom_cam.cpp)). A reference to the article on the encoding technique is:
 
 	Fast zonal DCT for energy conservation in wireless image sensor networks
 	Lecuire V., Makkaoui L., Moureaux J.-M.
 	Electronics Letters 48, 2 (2012), pp125-127
 
-Here are the steps for using this program:
+Here are the steps for using this program on a computer:
 
 	> g++ -o JPEGencoding JPEGencoding.c
 	> ./JPEGencoding original_image_file.bmp
@@ -184,6 +188,10 @@ Here is a typical output for the following example:
 	> ./JPEGencoding desert-128x128-gray.bmp
 
 ```
+...
+002C (44)00 FA F3AA586BB335A82D3F990E1A0DCE8CF4BDCCBE3F11BCCC911699A3129CE7BE6C559EE23C898D36788ECF
+0034 (52)00 FC F4F33E440C42FC73FEAB63B2159F94412831A74DA32A00D917263F1BBADAF766FC4EA62F47AD43299B0882A02B27D8D8C91F
+0028 (40)00 FE F3C0713502D7D625C4E9498A2BF259B999DD7CB4313A72EE15487363386B355EF4823A8B9D7F
 Compression rate : 2.32 bpp
 Packets : 94, Packets: 005E 
 Q : 50, Q: 0032 
@@ -191,13 +199,13 @@ H : 128, H: 0080, V : 128, V: 0080
 Real encoded image file size : 4757 
 Renaming in desert-128x128-gray.bmp.M64-Q50-P94-S4757.dat
 ```
-Packets indicates in decimal and hexadecimal the number of packets that have been generated. The other parameters are Q, the quality factor, and H and V that are respectively the horizontal and vertical size of the image. The real encoded image file size (in bytes) is also indicated. The example above used the default value so MSS=64 and Q=50.
 
-You can optionally mention the maximum payload size per packet (MSS=64 by default) and the quality factor (Q=50 by default, should be between 5 and 100). For instance:
+`Packets` indicates in decimal and hexadecimal the number of packets that have been generated. The other parameters are Q, the quality factor, and H and V that are respectively the horizontal and vertical size of the image. The real encoded image file size (in bytes) is also indicated. The example above used the default setting so the maximum packet size is MSS=64 and Q=50. You can optionally indicate a different MSS and a quality factor between 5 and 100. For instance:
 
 	> ./JPEGencoding -MSS 240 -Q 10 desert-128x128-gray.bmp
 
 ```
+...
 Compression rate : 0.86 bpp
 Packets : 8, Packets: 0008 
 Q : 10, Q: 000A 
@@ -217,20 +225,36 @@ XXXX: quality factor
 then XXXX XX XX .. .. XXXX XX XX ... 
 ```
 
-where the XXXX indicates the number of samples (XX) that are in the packet. The size of the packet is therefore XXXX. This pattern is repeated until the end of the file. The generated `.dat` file is in clear text format.
+where the XXXX indicates the number of samples (XX) that are in the packet. The size of the packet is therefore XXXX. Note that CRAN_ENCODING generates variable-size packets. This pattern is repeated until the end of the file. The generated `.dat` file is in clear text format.
 
 The program produce a `.dat` file which name is composed of the MSS, the quality factor, the number packets and the real size in bytes, e.g.: `desert-128x128-gray.bmp.M240-Q10-P8-S1759.dat`.
 
+It is possible to produce the list of packets that would have been sent by a real LoRaCAM-AI device which adds a 4-byte header to each packet as explaine in this[README](https://github.com/CongducPham/PEPR_AgriFutur/blob/main/Gateway/scripts/loracam-ai/README.md) in the `Gateway` part.
+
+	> ./JPEGencoding -M 80 -Q 20 -P F8 desert-128x128-gray.bmp  2> `date +"%Y-%m-%d-%H-%M-%S"`-desert-128x128-gray-pkt.txt
+	
+In addition to the `.dat` file, the above command with `-P` option, that specifies a packet prefix, asks `JPEGencoding` to add the 4-byte header and to print to `stderr` all generated packets in hexstring text format, where each line is the content of encoded image packet as sent by a LoRaCAM-AI device. The produced `.dat` file would be `desert-128x128-gray.bmp.M80-Q20-P39-S2771.dat` and the additional `2026-12-07-13-53-48-desert-128x128-gray-pkt.txt` has the following content:
+
+```
+F80014490000F025EED79200694766B8965129019AC94C38EDBC0B114F3E123B90523F30DBE3115245CAD8BC00F1A3C1093799D98916114F9F3C35ACBEE2DC3588A88A80A75ABD7EBC9038B6BF
+F8011448000AF02071874A86DF9128978E1E90866807F27C8C9CC993516F15A86AA3617CF7CC4C6C09FCA29E5B70E3C38BA1FA25521D88306FA3069E2542E43E3B19280BFF5640A80B6FC5BF
+F80214420012F1BCAB8ED9B7F19F735A316608DF54012DF5462615FF33EE2F47D3F7478E2A0BEE020D3F7E91063CA3061EBF9004436ECB3E05893BDEC8602BE6A637E7C6377F
+F80314450018F3A4F317716F65A08F702C61324D0FD590BE1880CB5148B9352099F54DF3DC0EBA6A3282933F113C6FB5DFFAE2600BBB3267CB2C8433BE7E3E9BEDE478FF0F0F7A2C7F
+...
+```
+
+where `F8` is the prefix used for all packets of the encoded image, followed by the packet sequence number (from 0x00 to 0x26), the Quality Factor 20 (0x14) and the packet size. With the hexstring content, it is then possible to push each packet data to a LoRaCAM-AI device created on the WaziGate gateway for test purposes.
+
 ## Decoding into BMP
 
-`decode_to_bmp.c` is a standalone image decoding command line tool that decodes in BMP format an image that has been compressed by our image sensor platform (see previous documentation as well: [http://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/imagesensor.html](http://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/imagesensor.html). 
+`decode_to_bmp` is a standalone image decoding command line tool that decodes in BMP format an image that has been compressed by our image sensor platform (see previous documentation as well: [http://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/imagesensor.html](http://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/imagesensor.html). 
 
 Here are the steps for using this program:
 
 	> g++ -o decode_to_bmp decode_to_bmp.c
-	> decode_to_bmp desert-128x128-gray.bmp.M240-Q10-P8-S1759.dat 128x128-test.bmp
+	> decode_to_bmp desert-128x128-gray.bmp.M240-Q10-P8-S1759.dat 128x128-ESP32S3-test.bmp
 
-The first parameter is the name of the `.dat` file. Typically produced by the previous `JPEGencoding`, or in a real scenario, sent by a camera node. The second parameter is a `.bmp` file containing the gray scale color palette. The program will produce:
+The first parameter is the name of the `.dat` file. Typically produced by the previous `JPEGencoding`, or in a real scenario, sent by a LoRaCAM-AI node. The second parameter is a `.bmp` file containing the gray scale color palette. The program will produce:
 
 	decode-desert-128x128-gray.bmp.M240-Q10-P8-S1759.dat-P8-S1759.bmp
 
@@ -238,7 +262,7 @@ The number of packets and byte samples processed is indicated at the end of the 
 
 You can call `decode_to_bmp` with some parameters that allows it to name the decoded image accordingly. See below for the parameter list. For instance, if you receive image 1 from sensor 3 taken by camera 1:
 
-	> ./decode_to_bmp -SN 1 -src 3 -camid 1 desert-128x128-gray.bmp.M240-Q10-P8-S1759.dat 128x128-test-neg.bmp	
+	> ./decode_to_bmp -SN 1 -src 3 -camid 1 desert-128x128-gray.bmp.M240-Q10-P8-S1759.dat 128x128-ESP32S3-test.bmp	
 
 Then the BMP image will be named:
 
@@ -254,11 +278,11 @@ Then the BMP image will be named:
 	
 ### Decoding a real image capture from XIAO ESP32S3 Sense	
 
-The PoC can output the following encoded data in the Serial Monitor for an 128x128 grayscale BMP image:
+You can very quickly test the `Arduino_ESP32_LoRaCAM_AI_on_esp32v3.ino` code. The LoRaCAM-AI can output the following encoded data in the Serial Monitor of the Arduino IDE for an 128x128 grayscale BMP image:
 
 <img src="https://github.com/CongducPham/PEPR_AgriFutur/blob/main/images/Screenshot-ESP32S3-realcapture.bmp.M235-Q20-P5-S1113.png" width="700">
 
-These data have been manually copied into the `ESP32S3-realcapture.bmp.M235-Q20-P5-S1113.dat` file. With real LoRa transmission of the packets, the image `.dat` file will be created automatically by the gateway. After reception of the image file, it is decoded with `decode_to_bmp`:
+These data have then been manually copied into the `ESP32S3-realcapture.bmp.M235-Q20-P5-S1113.dat` file. With real LoRa transmission of the packets, the image `.dat` file will be created automatically by the gateway (see this [README](https://github.com/CongducPham/PEPR_AgriFutur/blob/main/Gateway/scripts/loracam-ai/README.md) in the `Gateway` part). After reception of the image file, it is decoded with `decode_to_bmp`:
 
 	> ./decode_to_bmp ESP32S3-realcapture.bmp.M235-Q20-P5-S1113.dat 128x128-ESP32S3-test.bmp 
 	
@@ -266,7 +290,7 @@ The produced BMP file is then:
 
 	decode-ESP32S3-realcapture.bmp.M235-Q20-P5-S1113.dat-P5-S1113.bmp
 
-It is displayed below as PNG file for GitHub with the original size of both 128x128 and scale to 400x400 for better visualization.
+It is displayed below as PNG file for GitHub with the original size of 128x128 and scaled to 400x400 for better visualization.
 
 <img src="https://github.com/CongducPham/PEPR_AgriFutur/blob/main/images/decode-ESP32S3-realcapture.bmp.M235-Q20-P5-S1113.dat-P5-S1113.png" width="128">
 
@@ -276,9 +300,7 @@ It is displayed below as PNG file for GitHub with the original size of both 128x
 	
 ## Emulate sending and add packet drop
 
-`drop_img_pkt.c` can emulate the sending by writing in a file the packets, just like they have been sent. 
-
-Here are the steps for using this program:
+`drop_img_pkt` can emulate the packet transmission by writing in a file the packets that would have been successfully received. Here are the steps for using this program:
 
 	> g++ -o drop_img_pkt drop_img_pkt.c
 	> ./drop_img_pkt desert-128x128-gray.bmp.M240-Q10-P8-S1759.dat
@@ -306,7 +328,7 @@ You can then display the image and see what is the impact of packet losses on th
 
 Note that you can also edit the initially encoded `.dat` and manually delete some packets.
 
-As previously mentioned, the proposed image encoding format is adapted to low bandwidth and lossy networks. It is explained in detail in this (quite old) [tools page](https://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/tools.html) where you could see the impact of the quality factor on image size and quality, and the robustness of the proposed image format in case of packet losses.
+As previously mentioned, the proposed image encoding format is adapted to low bandwidth and lossy networks. It is explained in detail in this (a bit old though) [tools page](https://cpham.perso.univ-pau.fr/WSN-MODEL/tool-html/tools.html) where you could see the impact of the quality factor on image size and quality, and the robustness of the proposed image format in case of packet losses.
 
 Here, we provide an updated example. `ESP32S3-realcapture.bmp.M95-Q20-P13-S1077.dat` is the encoded image file with MSS set to 95 to reduce the impact of losing a packet. `ESP32S3-realcapture.bmp.M95-Q20-P13-S1077.dat-DP10-15-P11.dat` is the file that has been obtained with:
 
@@ -315,6 +337,196 @@ Here, we provide an updated example. `ESP32S3-realcapture.bmp.M95-Q20-P13-S1077.
 where 2 packets have been dropped, resulting to a final drop percentage of 15%. The pictures below show the original BMP image and the one where 2 packets have been dropped.	
 
 <img src="https://github.com/CongducPham/PEPR_AgriFutur/blob/main/images/decode-ESP32S3-realcapture.bmp.M95-Q20-P13-S1077.dat-P13-S1077.png" width="128"> <img src="https://github.com/CongducPham/PEPR_AgriFutur/blob/main/images/decode-ESP32S3-realcapture.bmp.M95-Q20-P13-S1077.dat-DP10-15-P11.dat-P11-S973.png" width="128">
+
+
+# Tools for SSDV image encoding format
+
+SSDV (Slow Scan Digital Video) is a packet-based image transmission format designed to send digital images over unreliable or bandwidth-constrained communication links, such as amateur radio and satellite links. It is based on JPEG compression and divides the image data into small, independently identifiable packets, allowing the receiver to reconstruct the image even when some packets are lost or corrupted. Each packet contains image identification and sequencing information, a fragment of JPEG scan data, and a CRC for error detection. In its standard format, an SSDV packet is 256 bytes long and can optionally include 32 bytes of Reed–Solomon forward error correction (FEC) to correct transmission errors. The image data uses a specific JPEG profile: baseline DCT, grayscale or YCbCr colour, and image dimensions that are multiples of 16 pixels. Unlike a conventional JPEG file, SSDV packets carry abbreviated JPEG scan data rather than a complete JPEG file with all its headers and tables; these are reconstructed by the decoder. More information about SSDV:
+
+- https://ssdv.habhub.org/about.php
+- https://sstv.org.uk/docs/ssdv/algorithm/
+- the SSDV library from Philip Heron (https://codeberg.org/fsphil/ssdv)
+
+Follow instructions on Philip Heron's repository to compile and get the `ssdv` executable. However, we slightly modified original `main.c` to add generated packet display. You can find our modified ssdv code in the `scripts/loracam-ai/tools/ssdv-tools` folder in the `Gateway` part.
+
+## Encoding a JPG image
+
+The main advantage of SSDV is to support color images. To encode a JPEG image (remember the image data must have the following properties: baseline DCT, grayscale or YCbCr colour, and image dimensions that are multiples of 16 pixels) the command is `ssdv -e`. Fortunately, the JPEG image produced by the OV2640/OV3660/OV5640 (`PIXFORMAT_JPEG`) is compatible with SSDV provided that the image dimensions are multiples of 16 pixels. Here it is the case as we will mainly use 128x128 images to have small size image for transmission over LoRa. In the example below, we encode without FEC, with an SSDV quality of 4 (maximum is 7) and a packet size of 100 bytes. Note that the SSDV encoder will then create SSDV packets of exactly 100 bytes as SSDV generates fixed-size packets.
+
+	> ./ssdv -e -n -c LORACM -i 0 -q 4 -l 100 esp32s3sense128x128.jpg esp32s3sense128x128.ssdv
+	
+As we kept the [`CameraWebServer`](https://github.com/limengdu/SeeedStudio-XIAO-ESP32S3-Sense-camera) example developed by Espressif, you can configure the code to run the web server in order to capture JPEG images with a web browser (see `Fine tuning camera parameters` section above). As the picture format is `PIXFORMAT_JPEG`, the JPG capture (the `Get Still` button then `Save` button) functionality works and you can easily get a JPEG image from the LoRaCAM-AI to feed into the SSDV encoder. 	
+
+Since we are using no FEC, the SSDV packets all start with `0x550x67`. Here is the output of `ssdv -e` with our modified code that print the content of the generated SSDV packets in addition to produce the `esp32s3sense128x128.ssdv` file:
+
+```
+Precision: 8
+Resolution: 128x128
+Components: 3
+DQT table for component 1: 00, Sampling factor: 2x2
+DQT table for component 2: 01, Sampling factor: 1x1
+DQT table for component 3: 01, Sampling factor: 1x1
+MCU blocks: 64
+Components: 3
+Component 1 DHT: 00
+Component 2 DHT: 11
+Component 3 DHT: 11
+5567A1307239000000080800000000D5B8D1E589378C329E98ACF689D0E18115A11DFCE20119625474AAF2DCB37502958572B98CE3350B9295B7A6CD6ACAD15C28E7A1ACDBC823791955B8CF18A928A6B38CF353290455292D6488E54E455AB3964166B7
+0x55, 0x67, 0xA1, 0x30, 0x72, 0x39, 0x00, 0x00, 0x00, 0x08, 0x08, 0x00, 0x00, 0x00, 0x00, 0xD5, 0xB8, 0xD1, 0xE5, 0x89, 
+0x37, 0x8C, 0x32, 0x9E, 0x98, 0xAC, 0xF6, 0x89, 0xD0, 0xE1, 0x81, 0x15, 0xA1, 0x1D, 0xFC, 0xE2, 0x01, 0x19, 0x62, 0x54, 
+0x74, 0xAA, 0xF2, 0xDC, 0xB3, 0x75, 0x02, 0x95, 0x85, 0x72, 0xB9, 0x8C, 0xE3, 0x35, 0x0B, 0x92, 0x95, 0xB7, 0xA6, 0xCD, 
+0x6A, 0xCA, 0xD1, 0x5C, 0x28, 0xE7, 0xA1, 0xAC, 0xDB, 0xC8, 0x23, 0x79, 0x19, 0x55, 0xB8, 0xCF, 0x18, 0xA9, 0x28, 0xA6, 
+0xB3, 0x8C, 0xF3, 0x53, 0x29, 0x04, 0x55, 0x29, 0x2D, 0x64, 0x88, 0xE5, 0x4E, 0x45, 0x5A, 0xB3, 0x96, 0x41, 0x66, 0xB7
+5567A1307239000001080800040003F9BAD3119714A0549B2940A42B916DA36D4BB6976530B95CA6462AB32329C115A3B28F2F8A02E67ECE3EFD3046C4F1D3D6B48C5ED4D2940AE5511ED148455864A8CAD02B973CF831DEAB4B347DB35A3A764028C881
+0x55, 0x67, 0xA1, 0x30, 0x72, 0x39, 0x00, 0x00, 0x01, 0x08, 0x08, 0x00, 0x04, 0x00, 0x03, 0xF9, 0xBA, 0xD3, 0x11, 0x97, 
+0x14, 0xA0, 0x54, 0x9B, 0x29, 0x40, 0xA4, 0x2B, 0x91, 0x6D, 0xA3, 0x6D, 0x4B, 0xB6, 0x97, 0x65, 0x30, 0xB9, 0x5C, 0xA6, 
+0x46, 0x2A, 0xB3, 0x23, 0x29, 0xC1, 0x15, 0xA3, 0xB2, 0x8F, 0x2F, 0x8A, 0x02, 0xE6, 0x7E, 0xCE, 0x3E, 0xFD, 0x30, 0x46, 
+0xC4, 0xF1, 0xD3, 0xD6, 0xB4, 0x8C, 0x5E, 0xD4, 0xD2, 0x94, 0x0A, 0xE5, 0x51, 0x1E, 0xD1, 0x48, 0x45, 0x58, 0x64, 0xA8, 
+0xCA, 0xD0, 0x2B, 0x97, 0x3C, 0xF8, 0x31, 0xDE, 0xAB, 0x4B, 0x34, 0x7D, 0xB3, 0x5A, 0x3A, 0x76, 0x40, 0x28, 0xC8, 0x81
+5567A13072390000020808001300099CB79BB2D8DB52EA1A1C705B3CAAFD3B62A86868B801B8A589CCAC6A068C86E055AD3222D3B023B54B1A449E59A7C709439C706AE623F514D75C018E95298DA18052118A41200C41A74982BC5686634114A09D1707
+...
+...
+...
+5567A1307239000013080804FFFFFF71DC557072290D4D90EECF2D3E838C296A9F5865D6FB64E18297B09D6E733C999A8F08D506EB1451B287600D9E63EC09CA7FB84536DBC4C1E277107DCE539C79FA6F68B566CB74311267C0EDFE434CE92A3FF7DDF2
+0x55, 0x67, 0xA1, 0x30, 0x72, 0x39, 0x00, 0x00, 0x13, 0x08, 0x08, 0x04, 0xFF, 0xFF, 0xFF, 0x71, 0xDC, 0x55, 0x70, 0x72, 
+0x29, 0x0D, 0x4D, 0x90, 0xEE, 0xCF, 0x2D, 0x3E, 0x83, 0x8C, 0x29, 0x6A, 0x9F, 0x58, 0x65, 0xD6, 0xFB, 0x64, 0xE1, 0x82, 
+0x97, 0xB0, 0x9D, 0x6E, 0x73, 0x3C, 0x99, 0x9A, 0x8F, 0x08, 0xD5, 0x06, 0xEB, 0x14, 0x51, 0xB2, 0x87, 0x60, 0x0D, 0x9E, 
+0x63, 0xEC, 0x09, 0xCA, 0x7F, 0xB8, 0x45, 0x36, 0xDB, 0xC4, 0xC1, 0xE2, 0x77, 0x10, 0x7D, 0xCE, 0x53, 0x9C, 0x79, 0xFA, 
+0x6F, 0x68, 0xB5, 0x66, 0xCB, 0x74, 0x31, 0x12, 0x67, 0xC0, 0xED, 0xFE, 0x43, 0x4C, 0xE9, 0x2A, 0x3F, 0xF7, 0xDD, 0xF2
+ssdv_enc_get_packet said EOI
+Wrote 20 packets
+```
+
+With our modified ssdv code, we add the `-p` option to specify a packet prefix and asks `ssdv -e` to add the 4-byte header and to print to `stderr` all generated packets in hexstring text format, where each line is the content of encoded image packet as sent by a LoRaCAM-AI device. 
+
+	> ./ssdv -e -n -c LORACM -i 0 -q 4 -l 100 -p FC esp32s3sense128x128.jpg esp32s3sense128x128.ssdv 2> >(grep "5567" > `date +"%Y-%m-%d-%H-%M-%S"`-esp32s3sense128x128-pkt.txt)
+
+The produced `.ssdv` file would be still be `esp32s3sense128x128.ssdv` and the additional `2026-12-07-14-48-55-esp32s3sense128x128-pkt.txt` has the following content:
+
+```
+FC0004645567A1307239000000080800000000D5B8D1E589378C329E98ACF689D0E18115A11DFCE20119625474AAF2DCB37502958572B98CE3350B9295B7A6CD6ACAD15C28E7A1ACDBC823791955B8CF18A928A6B38CF353290455292D6488E54E455AB3964166B7
+FC0104645567A1307239000001080800040003F9BAD3119714A0549B2940A42B916DA36D4BB6976530B95CA6462AB32329C115A3B28F2F8A02E67ECE3EFD3046C4F1D3D6B48C5ED4D2940AE5511ED148455864A8CAD02B973CF831DEAB4B347DB35A3A764028C881
+FC0204645567A13072390000020808001300099CB79BB2D8DB52EA1A1C705B3CAAFD3B62A86868B801B8A589CCAC6A068C86E055AD3222D3B023B54B1A449E59A7C709439C706AE623F514D75C018E95298DA18052118A41200C41A74982BC5686634114A09D1707
+...
+```
+
+where `FC` is the prefix used for all packets of the encoded image, followed by the packet sequence number (from 0x00 to 0x13), the quality 4 (0x04) and the packet size (0x64). With the hexstring content, it is then possible to push each packet data to a LoRaCAM-AI device created on the WaziGate gateway for test purposes.
+
+## Decoding back to a JPG image
+
+Decoding an SSDV encoded image is realized with `ssdv -d` as follows:
+
+	> ./ssdv -d -l 100 esp32s3sense128x128.ssdv output_esp32s3sense128x128.jpg 
+
+Note that it is mandatory to indicate the packet size used at encoding stage.
+
+To easily get an SSDV encoded image from the LoRaCAM-AI without a real LoRa radio module, the web server code on the LoRaCAM-AI has been modified to also encode the JPEG image with SSDV into a separate buffer when you click on the `Get Still` button. Then, in your browser URL bar, type `http://192.168.0.31/ssdv` (replace with the IP address of the LoRaCAM-AI). Hit the `ENTER` key on your host computer and a `capture.ssdv` file should be downloaded into your download folder. You can then perform:
+
+	> ./ssdv -d -l 100 capture.ssdv output_capture.jpg
+	
+By default, the SSDV quality is set to 4 and the SSDV packet size is set to 100 bytes when there is no LoRa transmission. 	
+
+## SSDV encoding on the LoRaCAM-AI for LoRa transmission
+
+To compile the `Arduino_ESP32_LoRaCAM_AI_on_esp32v3.ino` program with SSDV image encoding format, edit `ConfigSettings.h` to comment both `#define WITH_WEB_SERVER` and `#define WITH_CUSTOM_CAM` (for the CRAN_ENCODING format). Then, uncomment `#define WITH_SSDV_CAM`.
+
+In the default configuration for SSDV, once flashed, the LoRaCAM-AI will take a JPEG buffer, encode it using SSDV format with a quality of 3 and a packet size of 80 bytes and transmit the generated packets with LoRa (SF12BW125 868.1MHz) at the pace of 1 packet every 5s. You can see the encoding of the image and the transmission of packets in the Serial Monitor.
+
+If you do not have a LoRa module and just want to test the LoRaCAM-AI without transmission, in `ConfigSettings.h` comment `#define WITH_LORA_MODULE`. If you have a LoRa module but still do no want to transmit packet, then leave `#define WITH_LORA_MODULE` uncommented (default configuration) but indicate `bool with_transmission = false;` just before the call to `ssdv_encode_image(buf, len, with_transmission);` in the `loop()` function. In both cases, you will see all steps, except that the transmission will not happen. In this case, the default quality is 4 and a packet size is 100 bytes.
+
+Here is the output from Serial Monitor when there is no real transmission.
+
+```
+20:39:07.222 -> Run as slave, set activity pins to HIGH
+20:39:07.222 -> ESP32 detected
+20:39:07.222 -> XIAO-ESP32S3
+20:39:07.222 -> XIAO-ESP32S3-Sense variant with camera board
+20:39:07.222 -> **Compiled without LoRa module support**
+20:39:07.618 -> OV3660 detected
+20:39:07.651 -> 
+20:39:07.651 -> NewGen LoRaCAM-AI Sensor – Dec. 1st, 2026. C. Pham, UPPA, France
+20:39:07.651 -> 
+20:39:07.651 -> init_ssdv_cam()
+20:39:07.651 -> Run as slave, re-set activity pins to HIGH
+20:39:07.651 -> **Applying mitigation for AWB/AEC convergence**
+20:39:08.013 -> **Applying mitigation for AWB/AEC convergence**
+20:39:08.113 -> **Applying mitigation for AWB/AEC convergence**
+20:39:08.212 -> **Applying mitigation for AWB/AEC convergence**
+20:39:08.311 -> **Applying mitigation for AWB/AEC convergence**
+20:39:08.410 -> **Applying mitigation for AWB/AEC convergence**
+20:39:08.509 -> **Applying mitigation for AWB/AEC convergence**
+20:39:08.608 -> **Applying mitigation for AWB/AEC convergence**
+20:39:08.706 -> **Applying mitigation for AWB/AEC convergence**
+20:39:08.806 -> **Applying mitigation for AWB/AEC convergence**
+20:39:10.487 -> Packet image prefix will be FC
+20:39:10.487 -> encode_cam_data() SSDV. Quality Factor is 4. MSS for packetization is 100
+20:39:10.487 -> BEGIN-SSDV-i0-q4-l100
+20:39:10.487 -> Packet image prefix will be FC
+20:39:10.487 -> encode_cam_data() SSDV. Quality Factor is 4. MSS for packetization is 100
+20:39:10.487 -> BEGIN-SSDV-i0-q4-l100
+20:39:10.487 -> Feeding SSDV Encoder, i_index = 128 | 0
+20:39:10.487 -> Feeding SSDV Encoder, i_index = 256 | 0
+20:39:10.487 -> Feeding SSDV Encoder, i_index = 384 | 0
+20:39:10.487 -> Feeding SSDV Encoder, i_index = 512 | 0
+20:39:10.487 -> Feeding SSDV Encoder, i_index = 640 | 0
+20:39:10.487 -> Precision: 8
+20:39:10.487 -> Resolution: 128x128
+20:39:10.521 -> Components: 3
+20:39:10.521 -> DQT table for component 1: 00, Sampling factor: 1x2
+20:39:10.521 -> DQT table for component 2: 01, Sampling factor: 1x1
+20:39:10.521 -> DQT table for component 3: 01, Sampling factor: 1x1
+20:39:10.521 -> MCU blocks: 128
+20:39:10.521 -> Components: 3
+20:39:10.521 -> Component 1 DHT: 00
+20:39:10.521 -> Component 2 DHT: 11
+20:39:10.521 -> Component 3 DHT: 11
+20:39:10.521 -> Feeding SSDV Encoder, i_index = 768 | 0
+20:39:10.521 -> --> Sending SSDV packet #0
+20:39:10.521 ->  55 67 A1 30 72 39 00 00 00 08 08 02 00 00 00 A3 51 C8 30 A7 14 84 31 07 35 24 72 73 83 40 16 54 E6 A4 14 80 78 A7 D0 02 83 53 44 7A FD 28 02 12 69 84 D3 01 D1 1C 12 7D AA 06 3C D0 22 22 69 84 D0 31 71 4B B7 23 06 90 11 84 D9 BA A3 8C 65 A9 80 F8 D8 83 ED 56 94 E6 80 1E 2A 4A 43 0A 9A 3E EF 26 CD 91 
+20:39:10.521 -> Building packet: 0
+20:39:10.521 -> FC0004645567A1307239000000080802000000A351C830A7148431073524727383401654E6A4148078A7D0028353447AFD2802126984D301D11C127DAA063CD022226984D031714BB72306901184D9BAA38C65A980F8D883ED5694E6801E2A4A430A9A3EEF26CD91
+20:39:10.521 -> Sending packet: 0
+20:39:10.521 -> Packet Sent in 0
+20:39:10.521 -> Total encode+packetization+transmission (ms): 21
+20:39:10.521 -> Encode (ms): 0
+20:39:10.521 -> Transmission (ms): 0
+20:39:10.521 -> Encoded SSDV image file size : 100
+20:39:10.521 -> Feeding SSDV Encoder, i_index = 896 | 0
+20:39:10.521 -> --> Sending SSDV packet #1
+20:39:10.521 ->  55 67 A1 30 72 39 00 00 01 08 08 02 04 00 0D 8D F4 A0 47 52 69 84 D2 10 E4 FB 8E 6A BB 1A 00 8C D3 4D 00 48 9C D3 F1 48 62 32 65 48 1D 6A 18 87 26 80 08 C7 27 E9 52 47 92 3E 94 C0 91 5F 9C 1E B5 2E 69 00 A0 D4 D1 1E 1F E9 40 10 13 4C 26 80 1E 0E 20 7F AD 56 26 98 86 13 4C 34 01 22 F1 56 8C 66 18 FA 
+20:39:10.521 -> Wait for 2747
+20:39:13.291 -> Building packet: 1
+20:39:13.291 -> FC0104645567A130723900000108080204000D8DF4A047526984D210E4FB8E6ABB1A008CD34D00489CD3F148623265481D6A1887268008C727E95247923E94C0915F9C1EB52E6900A0D4D11E1FE94010134C26801E0E207FAD56269886134C340122F1568C6618FA
+20:39:13.291 -> Sending packet: 1
+20:39:13.291 -> Packet Sent in 0
+20:39:13.291 -> Total encode+packetization+transmission (ms): 2773
+20:39:13.291 -> Encode (ms): 0
+20:39:13.291 -> Transmission (ms): 0
+20:39:13.291 -> Encoded SSDV image file size : 200
+...
+...
+...
+20:39:38.030 -> --> Sending SSDV packet #11
+20:39:38.030 ->  55 67 A1 30 72 39 00 00 0B 08 08 06 04 00 7D 6A 50 D4 01 CD 56 F7 A9 A3 80 C8 09 CE 28 62 42 34 0E 3B 66 98 61 62 BD 29 0E C3 3C 87 F4 A9 23 B3 2C 7E 7E 00 A2 E2 B1 2D 3E 83 8C 29 6A 9F 58 65 D6 FB 64 E1 82 97 B0 9D 6E 73 3C 99 9A 8F 08 D5 06 EB 14 51 B2 87 60 0D 9E 63 EC 09 CA 7F B8 45 64 4C 71 91 
+20:39:38.030 -> Wait for 2747
+20:39:40.803 -> Building packet: 11
+20:39:40.803 -> FC0B04645567A130723900000B08080604007D6A50D401CD56F7A9A380C809CE286242340E3B66986162BD290EC33C87F4A923B32C7E7E00A2E2B12D3E838C296A9F5865D6FB64E18297B09D6E733C999A8F08D506EB1451B287600D9E63EC09CA7FB845644C7191
+20:39:40.803 -> Sending packet: 11
+20:39:40.803 -> Packet Sent in 0
+20:39:40.803 -> Total encode+packetization+transmission (ms): 30288
+20:39:40.803 -> Encode (ms): 0
+20:39:40.803 -> Transmission (ms): 0
+20:39:40.803 -> Encoded SSDV image file size : 1200
+20:39:40.803 -> ssdv_enc_get_packet said EOI
+20:39:40.803 -> Sent 12 SSDV packets
+20:39:40.803 -> END-SSDV-i0-q4-l100-p12
+...
+...
+```
+
+## The packet format for SSDV image transmission to the gateway
+
+This is discussed and presented in the this [README](https://github.com/CongducPham/PEPR_AgriFutur/blob/main/Gateway/scripts/loracam-ai/README.md) in the `Gateway` part.
 
 That's all
 Enjoy – C. Pham
