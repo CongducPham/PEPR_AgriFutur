@@ -7,6 +7,8 @@ import re
 import sys
 import time
 import fnmatch
+import threading
+import time
 
 import paho.mqtt.client as mqtt
 import requests
@@ -66,6 +68,8 @@ TOPIC_MAPPING_ENABLED = False
 DEFAULT_TOPIC_TEMPLATE = "devices/{device_id}/sensors/{sensor_id}/value"
 
 SENSOR_TOPIC_MAPPING = {}
+
+NB_MQTT_PUBLISH = 0
 
 # ============================================================
 # Configuration Functions
@@ -396,6 +400,8 @@ def build_publish_topic(device_id, sensor_id):
 
 def publish_sensor(device_id, sensor_id, value):
 
+    global NB_MQTT_PUBLISH
+    
     cache_key = f"{device_id}:{sensor_id}"
 
     if not PUBLISH_UNCHANGED_VALUES:
@@ -427,11 +433,13 @@ def publish_sensor(device_id, sensor_id, value):
         if MQTT_QOS == 1:
             if result.is_published():
                 logging.info("Published %s -> %s", publish_topic, value)
+                NB_MQTT_PUBLISH += 1 
             else:
                 logging.error("Publish timeout: %s", publish_topic)        
         else:
             if result.rc == mqtt.MQTT_ERR_SUCCESS:
                 logging.info("Published %s -> %s", publish_topic, value)
+                NB_MQTT_PUBLISH += 1
             else:
                 logging.error("Publish failed (rc=%s): %s", result.rc, publish_topic)
 
@@ -582,6 +590,15 @@ def create_remote_client():
 
 
 # ============================================================
+# Periodic display to confirm that MQTT Bridge is running
+# ============================================================
+
+def periodic_status(interval=600):
+    while True:
+        logging.info("MQTT bridge is running published=%d. Subscribe to %s/device/# on %s", NB_MQTT_PUBLISH, WAZIGATE_ID, REMOTE_MQTT_HOST)
+        time.sleep(interval)
+   
+# ============================================================
 # Main
 # ============================================================
 
@@ -613,6 +630,8 @@ def main():
     local_client.on_message = on_local_message
 
     local_client.connect(LOCAL_MQTT_HOST, LOCAL_MQTT_PORT, 60)
+    
+    threading.Thread(target=periodic_status, daemon=True).start()
 
     local_client.loop_forever()
 
