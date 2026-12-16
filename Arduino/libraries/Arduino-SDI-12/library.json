@@ -1,0 +1,52 @@
+{
+  "name": "SDI-12",
+  "version": "3.1.0",
+  "keywords": "SDI-12, sdi12, communication, bus, sensor, Decagon",
+  "description": "An Arduino library for SDI-12 communication with a wide variety of environmental sensors.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/EnviroDIY/Arduino-SDI-12.git"
+  },
+  "authors": [
+    {
+      "name": "Kevin M. Smith",
+      "email": "Kevin@elite-education.org"
+    },
+    {
+      "name": "Sara Damiano",
+      "email": "sdamiano@stroudcenter.org",
+      "maintainer": true
+    },
+    {
+      "name": "Shannon Hicks",
+      "email": "shicks@stroudcenter.org"
+    }
+  ],
+  "license": "BSD-3-Clause",
+  "frameworks": "arduino",
+  "platforms": ["atmelavr", "atmelsam", "espressif8266", "espressif32", "ststm32"],
+  "headers": ["SDI12.h", "SDI12Recorder.h", "SDI12Protocol.h"],
+  "build": {
+    "libArchive": true
+  },
+  "dependencies": [
+    {
+      "name": "EnableInterrupt",
+      "owner": "greygnome",
+      "version": "~1.1.0",
+      "frameworks": "arduino",
+      "platforms": ["atmelavr"]
+    }
+  ],
+  "export": {
+    "exclude": [
+      ".github/*",
+      "docs/*",
+      ".clang-format",
+      ".coderabbit.yaml",
+      ".markdownlint-cli2.yaml",
+      "cspell.json"
+    ]
+  },
+  "examples": ["examples/*/*.ino"]
+}

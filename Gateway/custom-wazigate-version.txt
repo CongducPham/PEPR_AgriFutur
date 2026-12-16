@@ -1,5 +1,9 @@
 Main version history
 
+Dec 7th, 2026
+-------------
+- add support of SSDV images
+
 Nov 6th, 2026
 -------------
 - addition of an MQTT Bridge service

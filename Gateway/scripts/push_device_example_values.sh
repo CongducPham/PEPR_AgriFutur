@@ -90,13 +90,13 @@ if should_process "CO2_1" "$@"; then
   fi
 fi
 
-# LoRaCAM_AI_DEV_2DAA – CRAN encoding – 2026-12-07-13-53-48-desert-128x128-gray-pkt.txt
-# > ./JPEGencoding -M 80 -Q 20 -P F8 desert-128x128-gray.bmp 2> `date +"%Y-%m-%d-%H-%M-%S"`-desert-128x128-gray-pkt.txt
+# LoRaCAM_AI_DEV_2DAA – CRAN encoding – 2026-12-12-16-10-58-palmtree-128x128-gray-pkt.txt
+# > ./JPEGencoding -M 80 -Q 20 -P F8 palmtree-128x128-gray.bmp 2> `date +"%Y-%m-%d-%H-%M-%S"`-palmtree-128x128-gray-pkt.txt
 if should_process "LoRaCAM_AI_DEV_2DAA" "$@"; then
   DEV_ID=`./show_device_by_name.sh LoRaCAM_AI_DEV_2DAA id | tr -d '\"'`
   
   if [[ -n "$DEV_ID" ]]; then
-		/home/pi/scripts/loracam-ai/push_loracam_example_image.sh $DEV_ID /home/pi/scripts/loracam-ai/tools/2026-12-07-13-53-48-desert-128x128-gray-pkt.txt
+		/home/pi/scripts/loracam-ai/push_loracam_example_image.sh $DEV_ID /home/pi/scripts/loracam-ai/tools/2026-12-12-16-10-58-palmtree-128x128-gray-pkt.txt
   else
     echo "no LoRaCAM_AI_DEV_2DAA"
   fi
@@ -107,8 +107,8 @@ if should_process "LoRaCAM_AI_STATS_2EAA" "$@"; then
   DEV_ID=`./show_device_by_name.sh LoRaCAM_AI_STATS_2EAA id | tr -d '\"'`
   
   if [[ -n "$DEV_ID" ]]; then
-    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogOutput_10 39
-    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogOutput_11 1.161
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogOutput_10 14
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogOutput_11 1.021
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogOutput_12 0.21
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogOutput_13 86
   else
@@ -134,7 +134,7 @@ if should_process "LoRaCAM_AI_STATS_2EAB" "$@"; then
   
   if [[ -n "DEV_ID" ]]; then
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogOutput_10 20
-    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogOutput_11 1.161
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogOutput_11 2.000
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogOutput_12 0.21
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogOutput_13 67
   else

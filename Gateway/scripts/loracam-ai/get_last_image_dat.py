@@ -63,7 +63,6 @@ if len(sys.argv) > 2:
     dev_id = sys.argv[2]
     sensor_id = "imagePkt"
 
-    # WaziGate_url = BASE_URL+'devices/'+dev_id+'/sensors/'+sensor_id+'/value'
     WaziGate_url = BASE_URL + "devices/" + dev_id
     try:
         response = requests.get(WaziGate_url, headers=WaziGate_headers_auth, timeout=30)
@@ -151,128 +150,132 @@ if len(sys.argv) > 2:
     print(sensor_values)
 
     print("=========================================")
-
-    if len(sys.argv) > 4 and sys.argv[4][0].upper()=='F':
-        prefix = sys.argv[4].upper()
-    else:
-        prefix = last_value["value"][:2].upper()
-
-    Q = last_value["value"][4:6].upper()
-    pktSize = int(last_value["value"][6:8], 16)
-    nPkt = 0
     
-    if last_value["value"][8:12].upper() == "5567" or last_value["value"][8:12].upper() == "5566":
-        # SSDV packet
-        # e.g. 'value': 'fc0004645567A1307239000000080802000000A351C830A7148431073524...'    
-        image_type = "ssdv"
-        last_image_raw = ""
-    else:
-        # CRAN_ENCODING packet
-        # e.g. 'value': 'fc0014270000d7da81ceded83adfb2571df54633d965523f356f2e1c50b2ddf09d69ba881170869996c41e'    
-        image_type = "cran"           
-        last_image_raw = "0080 0080 00" + Q + " "
+    if last_value["value"][0].upper() == "F":
 
-    print("Search for prefix", prefix)
-
-    if prefix[0] == 'F':
-        for vals in sensor_values:
-            if vals["value"][:2].upper() == prefix:
-                nPkt = nPkt + 1
-                # just in case, remove unwanted CR/LF, starting from packet size
-                line = vals["value"][6:].replace("\n", "").replace("\r", "")
-                
-                if image_type == "ssdv":
-                    print("SSDV packet")
-                    # put the SSDV packet, starting from SSDV marker 0x55
-                    imgPkt = line[2:]
-                    last_image_raw = last_image_raw + imgPkt.upper()
-                else:
-                    print("CRAN packet")
-                    # insert a space between each byte --> 27 00 00 d7 da ...
-                    imgPkt = re.sub(r"(.{2})", r"\1 ", line)
-                    # --> 0080 0080 0014 0027 00 00 D7 DA ...
-                    last_image_raw = last_image_raw + "00" + imgPkt.upper()
+        if len(sys.argv) > 4 and sys.argv[4][0].upper()=='F':
+            prefix = sys.argv[4].upper()
+        else:
+            prefix = last_value["value"][:2].upper()
     
-                if not first_chunk_parsed:
-                    first_chunk_parsed = True
-                    try:
-                        time_first = datetime.fromisoformat(vals["time"])
-                        print("no except")
-                        print(time_first)
-                    except:
+        Q = last_value["value"][4:6].upper()
+        pktSize = int(last_value["value"][6:8], 16)
+        nPkt = 0
+        
+        if last_value["value"][8:12].upper() == "5567" or last_value["value"][8:12].upper() == "5566":
+            # SSDV packet
+            # e.g. 'value': 'fc0004645567A1307239000000080802000000A351C830A7148431073524...'    
+            image_type = "ssdv"
+            last_image_raw = ""
+        else:
+            # CRAN_ENCODING packet
+            # e.g. 'value': 'fc0014270000d7da81ceded83adfb2571df54633d965523f356f2e1c50b2ddf09d69ba881170869996c41e'    
+            image_type = "cran"           
+            last_image_raw = "0080 0080 00" + Q + " "
+    
+        print("Search for prefix", prefix)
+    
+        if prefix[0] == 'F':
+            for vals in sensor_values:
+                if vals["value"][:2].upper() == prefix:
+                    nPkt = nPkt + 1
+                    # just in case, remove unwanted CR/LF, starting from packet size
+                    line = vals["value"][6:].replace("\n", "").replace("\r", "")
+                    
+                    if image_type == "ssdv":
+                        print("SSDV packet")
+                        # put the SSDV packet, starting from SSDV marker 0x55
+                        imgPkt = line[2:]
+                        last_image_raw = last_image_raw + imgPkt.upper()
+                    else:
+                        print("CRAN packet")
+                        # insert a space between each byte --> 27 00 00 d7 da ...
+                        imgPkt = re.sub(r"(.{2})", r"\1 ", line)
+                        # --> 0080 0080 0014 0027 00 00 D7 DA ...
+                        last_image_raw = last_image_raw + "00" + imgPkt.upper()
+        
+                    if not first_chunk_parsed:
+                        first_chunk_parsed = True
                         try:
-                            time_first = datetime.strptime(
-                                vals["time"], "%Y-%m-%dT%H:%M:%S%z"
-                            )   
-                            print("except 1")
+                            time_first = datetime.fromisoformat(vals["time"])
+                            print("no except")
                             print(time_first)
                         except:
-                            time_first = datetime.strptime(
-                                vals["time"], "%Y-%m-%dT%H:%M:%S.%fZ"
-                            )
-                            print("except 2")
-                            print(time_first)
-    
-                    last_image_date = time_first.strftime("%Y-%m-%d-%H-%M-%S")
-    
-                print(vals["value"])
+                            try:
+                                time_first = datetime.strptime(
+                                    vals["time"], "%Y-%m-%dT%H:%M:%S%z"
+                                )   
+                                print("except 1")
+                                print(time_first)
+                            except:
+                                time_first = datetime.strptime(
+                                    vals["time"], "%Y-%m-%dT%H:%M:%S.%fZ"
+                                )
+                                print("except 2")
+                                print(time_first)
+        
+                        last_image_date = time_first.strftime("%Y-%m-%d-%H-%M-%S")
+        
+                    print(vals["value"])
+                
+                if image_type == "ssdv":
+                    final_last_image_raw = last_image_raw
+                else:    
+                    nPktHex = f"{nPkt:02X}"
+                    final_last_image_raw = "00" + nPktHex + " " + last_image_raw
+        
+            if image_type == "ssdv":
+                outputDatFile = f"{last_image_date}_{dev_name}.ssdv"
+                ssdv_bin_data = bytes.fromhex(final_last_image_raw)
+                with open(outputDatFile, "wb") as outfile:
+                    outfile.write(ssdv_bin_data)    
+                print(outputDatFile)
+                outputImgFile = f"decode-{outputDatFile}-P{nPkt}-S{nPkt*pktSize}.jpg"
+                print("decode with: ./ssdv -d -l", pktSize, outputDatFile, outputImgFile)           
+            else:
+                outputDatFile = f"{last_image_date}_{dev_name}.txt"                           
+                with open(outputDatFile, "w") as outfile:
+                    outfile.write(final_last_image_raw)    
+                print(outputDatFile)
+                print("decode with: ./decode_to_bmp", outputDatFile, "128x128-ESP32S3-test.bmp")
+            
+            if len(sys.argv) > 3 and sys.argv[3][0]=='.':
+                path_prefix = sys.argv[3]
+            else:
+                if len(sys.argv) > 4 and sys.argv[4][0]=='.':
+                    path_prefix = sys.argv[4]
+                else:
+                    if len(sys.argv) > 5 and sys.argv[5][0]=='.':
+                        path_prefix = sys.argv[5]
+                    else:    
+                        path_prefix = "."
+            
+            print("path_prefix is", path_prefix)
             
             if image_type == "ssdv":
-                final_last_image_raw = last_image_raw
-            else:    
-                nPktHex = f"{nPkt:02X}"
-                final_last_image_raw = "00" + nPktHex + " " + last_image_raw
+                try:
+                    cmd_line = f"{path_prefix}/ssdv -d -l {pktSize} {outputDatFile} " + outputImgFile
+                    print("executing", cmd_line)
+                    subprocess.check_output(cmd_line, shell = True)
+                    outputFile = "LAST_DECODED_FILENAME.txt"                            
+                    with open(outputFile, "w") as outfile:
+                        outfile.write(outputImgFile)                    
+                except:
+                    print("cannot decode automatically")
+                    print(path_prefix+"/ssdv not found")        
+            else:                  
+                try:
+                    cmd_line = f"{path_prefix}/decode_to_bmp {outputDatFile} {path_prefix}/128x128-ESP32S3-test.bmp 2> LAST_DECODED_FILENAME.txt"
+                    print("executing", cmd_line)
+                    subprocess.check_output(cmd_line, shell = True)
+                except:
+                    print("cannot decode automatically")
+                    print(path_prefix+"/decode_to_bmp not found")
     
-        if image_type == "ssdv":
-            outputDatFile = f"{last_image_date}_{dev_name}.ssdv"
-            ssdv_bin_data = bytes.fromhex(final_last_image_raw)
-            with open(outputDatFile, "wb") as outfile:
-                outfile.write(ssdv_bin_data)    
-            print(outputDatFile)
-            outputImgFile = f"decode_{outputDatFile}-P{nPkt}-S{nPkt*pktSize}.jpg"
-            print("decode with: ./ssdv -d -l", pktSize, outputDatFile, outputImgFile)           
         else:
-            outputDatFile = f"{last_image_date}_{dev_name}.txt"                           
-            with open(outputDatFile, "w") as outfile:
-                outfile.write(final_last_image_raw)    
-            print(outputDatFile)
-            print("decode with: ./decode_to_bmp", outputDatFile, "128x128-ESP32S3-test.bmp")
-        
-        if len(sys.argv) > 3 and sys.argv[3][0]=='.':
-            path_prefix = sys.argv[3]
-        else:
-            if len(sys.argv) > 4 and sys.argv[4][0]=='.':
-                path_prefix = sys.argv[4]
-            else:
-                if len(sys.argv) > 5 and sys.argv[5][0]=='.':
-                    path_prefix = sys.argv[5]
-                else:    
-                    path_prefix = "."
-        
-        print("path_prefix is", path_prefix)
-        
-        if image_type == "ssdv":
-            try:
-                cmd_line = f"{path_prefix}/ssdv -d -l {pktSize} {outputDatFile} " + outputImgFile
-                print("executing", cmd_line)
-                subprocess.check_output(cmd_line, shell = True)
-                outputFile = "LAST_DECODED_FILENAME.txt"                            
-                with open(outputFile, "w") as outfile:
-                    outfile.write(outputImgFile)                    
-            except:
-                print("cannot decode automatically")
-                print(path_prefix+"/ssdv not found")        
-        else:                  
-            try:
-                cmd_line = f"{path_prefix}/decode_to_bmp {outputDatFile} {path_prefix}/128x128-ESP32S3-test.bmp 2> LAST_DECODED_FILENAME.txt"
-                print("executing", cmd_line)
-                subprocess.check_output(cmd_line, shell = True)
-            except:
-                print("cannot decode automatically")
-                print(path_prefix+"/decode_to_bmp not found")
-
+            print("provided prefix seems not valid")         
     else:
-        print("prefix seems not valid")            
+        print("packet prefix seems not valid")                
 else:
     print("get_last_image_dat.py requires at least 2 arguments")
     print("e.g.: python get_last_image_dat.py 192.168.0.29 67b6fe8568f3190a22e91c6f")

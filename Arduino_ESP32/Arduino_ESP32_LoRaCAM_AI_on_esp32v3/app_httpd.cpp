@@ -23,7 +23,7 @@
 // Enable SSDV encoding of the captured jpeg image when clicking on "Get still"
 // CAUTION: when disabling WITH_WEB_SERVER in ConfigSettings.h, you also need to comment APP_HTTPD_WITH_SSDV_ENCODE
 //#define APP_HTTPD_WITH_SSDV_ENCODE
-// with APP_HTTPD_STREAM_SSDV, after clinking on "Get still" and then download the capture.ssdv file with http://esp32_ip_addr/ssdv
+// with APP_HTTPD_STREAM_SSDV, after cliking on "Get still", download capture.ssdv file with http://esp32_ip_addr/ssdv
 #define APP_HTTPD_STREAM_SSDV
 
 #ifdef APP_HTTPD_WITH_SSDV_ENCODE

@@ -151,7 +151,7 @@ If you change any option in `wazigate-mqtt-bridge.json`, you will need to restar
 Quick test using an open MQTT broker
 --------------------
 
-It is easy to test the MQTT bridge, even without a real device sensor. You can use the default configuration which publishes received data on `test.mosquitto.org` MQTT broker. Here are the simple steps, assuming you have the default WaziGate configuration from our SD card image that builds on 2 devices: a capacitive device (CAPACITIVE_1) and a tensiometer device (TENSIOMETER_1).
+It is easy to test the MQTT bridge, even without a real device sensor. You can use the default configuration which publishes received data on `test.mosquitto.org` MQTT broker. You can also use `broker.hivemq.com`. Here are the simple steps, assuming you have the default WaziGate configuration from our SD card image that builds on 2 devices: a capacitive device (CAPACITIVE_1) and a tensiometer device (TENSIOMETER_1).
 
 In a terminal window on the WaziGate, to get the device ID, run:
 

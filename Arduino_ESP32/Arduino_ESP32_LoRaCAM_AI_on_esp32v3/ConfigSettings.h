@@ -2,24 +2,25 @@
 #define CONFIG_SETTINGS
 
 // WITH_WEB_SERVER enables the original CameraWebServer application by Expressif
-// if you disable WITH_WEB_SERVER, APP_HTTPD_WITH_SSDV_ENCODE in app_httpd.cpp must also be commented
 // you can use WITH_WEB_SERVER and CUSTOMIZED_CAM_CONFIG to fine tune camera settings
+// if you disable WITH_WEB_SERVER, you MUST also comment APP_HTTPD_WITH_SSDV_ENCODE in app_httpd.cpp
 //#define WITH_WEB_SERVER
-//#define ORIGINAL_CAM_CONFIG
-// with CUSTOMIZED_CAM_CONFIG, only BMP download is possible: e.g. http://esp32_ip_addr/bmp
-#define CUSTOMIZED_CAM_CONFIG
+// with ORIGINAL_CAM_CONFIG, camera is set for JPEG so SSDV is possible
+#define ORIGINAL_CAM_CONFIG
+// with CUSTOMIZED_CAM_CONFIG, camera is set for GREYSCALE so only BMP download is possible with web server: http://esp32_ip_addr/bmp
+//#define CUSTOMIZED_CAM_CONFIG
 
 // apply specifc camera correction depending on the camera model, will be overwritten by CUSTOMIZED_CAM_CONFIG
-//#define DEFAULT_CAMERA_MODEL_CORRECTION
+#define DEFAULT_CAMERA_MODEL_CORRECTION
 // display all camera parameters as shown by the CameraWebServer application web page
 //#define DISPLAY_CAMERA_STATUS
 
 // Configuration for the LoRaCAM-AI mode
 #if not defined WITH_WEB_SERVER
-    #define TEST_IN_PROGRESS 10 // in minutes
+    //#define TEST_IN_PROGRESS 10 // in minutes
     //#define TEST_ENERGY
-    #define WITH_CUSTOM_CAM
-    //#define WITH_SSDV_CAM
+    //#define WITH_CUSTOM_CAM
+    #define WITH_SSDV_CAM
     // only 128x128 and 240x240 are supported
     #define CAM_RES128X128
     //#define CAM_RES240X240    

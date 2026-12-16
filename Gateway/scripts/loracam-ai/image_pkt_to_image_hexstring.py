@@ -15,7 +15,7 @@ lines = file.readlines()
 
 prefix = lines[0][:2]
 Q = lines[0][4:6].upper()
-nPktHex = hex(len(lines)).upper()[2:]
+nPktHex = f"{len(lines):02X}"
 
 if lines[0][8:12].upper() == "5567" or lines[0][8:12].upper() == "5566":
     # SSDV packet

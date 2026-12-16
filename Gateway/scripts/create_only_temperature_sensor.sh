@@ -18,6 +18,7 @@ if [ $# -eq 0 ]
 fi
 
 lpp_ch="5"
+#temp_index=""
 temp_index="1"
 
 if [ $# -eq 2 ]
@@ -30,6 +31,16 @@ if [ $# -eq 3 ]
 		lpp_ch=${2}
 		temp_index=${3}
 fi
+
+device_name="Soil Temperature Sensor ${temp_index}"
+
+# this code would allow to have only "Soil Temperature Sensor" if there is ony one attached
+#
+#if [[ -n ${temp_index} ]]; then
+#  device_name = "Soil Temperature Sensor ${temp_index}"
+#else
+#  device_name = "Soil Temperature Sensor"
+#fi  
 
 echo "--> Get token"
 TOK=`curl -X POST "http://localhost/auth/token" -H  "accept: application/json" -H  "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"loragateway\"}" | tr -d '\"'`
@@ -52,7 +63,7 @@ curl -X POST "http://localhost/devices/${1}/sensors" -H "accept: application/jso
     \"model\":\"DS18B20\",
     \"type\":\"temperature\"
   },
-  \"name\":\"Soil Temperature Sensor ${temp_index}\",
+  \"name\":\"${device_name}\",
   \"quantity\":\"\",
   \"time\":\"$DATE\",
   \"unit\":\"\"

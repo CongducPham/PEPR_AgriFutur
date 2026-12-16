@@ -1,3 +1,9 @@
+# usage: python get_multiple_image_file.py 192.168.0.29 67b6fe8568f3190a22e91c6f 1.5
+#   - the script extracts all the image packets of the last received image
+#   - it can also call the appropriate decode command to decode to:
+#       - bmp using decode_to_bmp for CRAN_ENCODING
+#       - jpg ssdv -d for SSDV 
+#
 import subprocess
 import requests
 import json
@@ -84,27 +90,11 @@ if len(sys.argv) > 2:
         if sensor_dict["id"] == sensor_id:
             last_value = sensor_dict
 
-    ##################
-    # try:
-    #     print(last_value)
-    #     print(last_value["time"])
-    #     #print(last_value["time"].replace('Z', '0000+00:00'))
-    #     millis_index = last_value["time"].find('.')
-    #     time_last = datetime.fromisoformat((last_value["time"][:millis_index]+"+00:00"))
-    #     print("no except")
-    #     print(time_last)
-    # except:
-    #         time_last = datetime.strptime(last_value["time"],"%Y-%m-%dT%H:%M:%S.%fZ")
-    #         print("except 2")
-    #         print(time_last)
-
     try:
         replace_z = last_value["time"].replace("Z", "+00:00")
         without_tz, tz = replace_z[:-6], replace_z[-6:]
         millis_index = without_tz.find(".")
-        without_millis = (
-            without_tz[:millis_index] + tz if millis_index != -1 else replace_z
-        )
+        without_millis = (without_tz[:millis_index] + tz if millis_index != -1 else replace_z)
 
         time_last = datetime.fromisoformat(without_millis)
     except:  # fromisoformat went wrong, old py<3.6 ?
@@ -122,14 +112,9 @@ if len(sys.argv) > 2:
         # for images of last X hours before last:
         image_time_range = float(sys.argv[3]) * 60
 
-    print(
-        image_time_range,
-        "time duration considered, before last packet -6 min, here in minutes",
-    )
+    print(image_time_range, "time duration considered, before last packet -6 min, here in minutes",)
 
-    date_from = (
-        (time_last - timedelta(minutes=6 + image_time_range)).astimezone().isoformat()
-    )
+    date_from = (time_last - timedelta(minutes=6)).astimezone().isoformat()
     print(date_from)
 
     date_from = (
@@ -167,7 +152,6 @@ if len(sys.argv) > 2:
 
     if len(sys.argv) > 4 and sys.argv[4][0].upper()=='F':
         prefixes = [sys.argv[4][i : i + 2].upper() for i in range(0, len(sys.argv[4]), 2)]
-        # prefixes = [sys.argv[4].upper()]
     else:
         prefixes = []
 
@@ -222,9 +206,7 @@ if len(sys.argv) > 2:
                     print("could not parse time: {0}".format(vals["time"]))
                     sys.exit("Something bad happened")
 
-            images_data[im_id]["date"] = time_first.strftime(
-                "%Y-%m-%d-%H-%M-%S"
-            )
+            images_data[im_id]["date"] = time_first.strftime("%Y-%m-%d-%H-%M-%S")
 
         # images_data[im_id]["raw"] += vals["value"] + "\n"
         images_data[im_id]["Pkt_id"] = int(vals["value"][2:4],16)
