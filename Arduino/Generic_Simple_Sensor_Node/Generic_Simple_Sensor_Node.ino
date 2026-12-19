@@ -211,25 +211,31 @@ unsigned int idlePeriodInSec = 0;
 ///////////////////////////////////////////////////////////////////
 
 ///////////////////////////////////////////////////////////////////
-// SUMMARY OF LPP CHANNELS USED BY THE DEVICE
-    // ch0:  soil humidity for capacitive (temperatureSensor_0)
-    // ch0:  for centibar from first watermark (temperatureSensor_0)
-    // ch1:  for raw resistance value from first watermark (temperatureSensor_1)
-    // ch2:  for centibar from second watermark (temperatureSensor_2)
-    // ch3:  for raw resistance value from second watermark (temperatureSensor_3)
+// SUMMARY OF LPP CHANNELS USED BY THE DEVICE    // ch0:  soil humidity for capacitive
+    // ch0:  for centibar from first watermark
+    // ch0:  HydraScout soil humidity, segment 0 (first)
+    // ch1:  for raw resistance value from first watermark
+    // ch2:  for centibar from second watermark
+    // ch2:  HydraScout soil humidity, segment 1 (second)
+    // ch3:  for raw resistance value from second watermark
     // ch4:  RFU
-    // ch5:  first soil temperature (e.g. DS18B20) (temperatureSensor_5)
-    // ch6:  battery voltage (analogInput_6)
-    // ch7:  ambiant air temperature (e.g. DHT/SHT or from SCD30) (temperatureSensor_7)
-    // ch8:  ambiant air humidity (e.g. DHT/SHT or from SCD30) (temperatureSensor_8)
-    // ch9:  CO2 (SCD30) (temperatureSensor_9)
-    // ch10: soil temperature, 2nd DS18B20 (temperatureSensor_10)
-    // ch11: soil temperature, 3rd DS18B20 (temperatureSensor_11)
-    // ch12: not used
-    //...
-    // ch20: v_bat outside tx (only for TEST_LOW_BAT) (analogInput_20)
-    // ch21: current_vcc (only for TEST_LOW_BAT) (analogInput_21)
-    // ch22: low voltage indication (only for TEST_LOW_BAT) (analogInput_22)
+    // ch5:  first soil temperature (e.g. DS18B20)
+    // ch5:  HydraScout soil temperature, segment 0 (first)
+    // ch6:  battery voltage
+    // ch7:  ambiant air temperature (e.g. DHT/SHT or from SCD30)
+    // ch8:  ambiant air humidity (e.g. DHT/SHT or from SCD30)
+    // ch9:  CO2 (SCD30)
+    // ch10: soil temperature, 2nd DS18B20
+    // ch10: HydraScout soil temperature, segment 1 (second)
+    // ch11: soil temperature, 3rd DS18B20
+    // ch11: HydraScout soil temperature, segment 2 (third)
+    // ch12: HydraScout soil temperature, segment 3 (fourth)
+    // ch13: HydraScout soil humidity, segment 2 (third)
+    // ch14: HydraScout soil humidity, segment 3 (fourth)
+    // ch15-ch19: not used
+    // ch20: v_bat outside tx (only for TEST_LOW_BAT)
+    // ch21: current_vcc (only for TEST_LOW_BAT)
+    // ch22: low voltage indication (only for TEST_LOW_BAT)
 ///////////////////////////////////////////////////////////////////
 
 /********************************************************************
