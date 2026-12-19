@@ -3,7 +3,7 @@
  *  support limited LoRaWAN with raw LoRa SX12XX (such as RFM9X, NiceRF, ...)
  *  full LoRaWAN with RAK3172 module
  *
- *  Copyright (C) 2025 Congduc Pham, University of Pau, France
+ *  Copyright (C) 2026 Congduc Pham, University of Pau, France
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -19,8 +19,9 @@
  *  along with the program.  If not, see <http://www.gnu.org/licenses/>.
  *
  *****************************************************************************
- * last update: July 10th, 2026
+ * last update: Dec 17th, 2026
  *
+ * NEW: Support for SDI-12 sensor (here HSTI HydraScout), can be replicated for other SDI-12 sensors
  * Feb. 7th, 2025 --> remove unused options in the code, focus on INTEL-IRRIS PCB/PCBA v4.1 & v5 and WaziSense v2 platforms
  * NEW: Support for both SCD30 and SCD40 CO2 sensors
  * NEW: Support for up to 3 DSB1820 temperature sensors
@@ -75,7 +76,7 @@ TXOnlySerial debug_serial(2);
 // #define MY_FREQUENCY 916800000
 
 ////////////////////////////////////////////////////////////////////
-#define BOOT_START_MSG "\nGeneric Simple Sensor Node – Apr. 15th, 2025\n"
+#define BOOT_START_MSG "\nGeneric Simple Sensor Node – Dec. 17th, 2026\n"
 
 ////////////////////////////////////////////////////////////////////
 // SENSOR CONFIGURATION PART                                      //
@@ -133,6 +134,10 @@ TXOnlySerial debug_serial(2);
 //#define TWO_SOIL_TEMP_SENSOR
 // UNCOMMENT to have a customized 3 soil temperature device, ONLY ON IRD_PCB
 //#define THREE_SOIL_TEMP_SENSOR
+////////////////////////////////////////////////////////////////////
+// UNCOMMENT to have a HydraScout soil sensor from HSTI
+//#define HYDRASCOUT_SENSOR
+////////////////////////////////////////////////////////////////////
 
 // uncomment to use LPP format to send to WAZIGATE for instance
 // so uncomment LPP only with LORAWAN to WAZIGATE
@@ -257,6 +262,10 @@ unsigned char DevAddr[4] = {0x26, 0x01, 0x1D, 0xD1};
 // The default address in ABP mode for dedicated CO2 sensor devices is 26011DE1
 // if you need a different address for another dedicated CO2 sensor device, use E2, E3,..., EF instead
 unsigned char DevAddr[4] = {0x26, 0x01, 0x1D, 0xE1};
+#elif defined HYDRASCOUT_SENSOR
+// The default address in ABP mode for HydraScout sensor devices is 26011DF1
+// if you need a different address for HydraScout sensor device, use F2, F3,..., FF instead
+unsigned char DevAddr[4] = {0x26, 0x01, 0x1D, 0xF1};
 #else
 // The default address in ABP mode for capacitive soil sensor devices is 26011DAA
 // if you need a different address for another capacitive sensor device, use AB, AC,..., AF instead
@@ -443,6 +452,10 @@ unsigned char DevAddr[4] = {0x00, 0x00, 0x00, node_addr};
 
 #ifdef SHT_HUM_SENSOR
 #include "SHT_Humidity.h"
+#endif
+
+#ifdef HYDRASCOUT_SENSOR
+#include "HYDRASCOUT.h"
 #endif
 
 #ifdef USE_XLPP
@@ -1073,7 +1086,15 @@ void setup() {
     sensor_ptrs[sensor_index]->set_is_power_on_when_active(false);
     sensor_index++;
 #endif
+
+/////////////////////// HYDRASCOUT SENSOR ///////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////
+#ifdef HYDRASCOUT_SENSOR
+    sensor_ptrs[sensor_index] =
+        new HYDRASCOUT((char*)"HYD", IS_NOT_ANALOG, IS_CONNECTED, low_power_status, -1, (uint8_t)TEMP_PWR_PIN /*no pin trigger*/);
+    sensor_ptrs[sensor_index]->set_n_sample(1); 
+    sensor_index++;
+#endif
 
     // we ajust to get the real number of sensors
     number_of_sensors = sensor_index;
@@ -1553,19 +1574,26 @@ void measure_and_send(void) {
     // summary of LPP channels used by the device
     // ch0:  soil humidity for capacitive
     // ch0:  for centibar from first watermark
+    // ch0:  HydraScout soil humidity, segment 0 (first)
     // ch1:  for raw resistance value from first watermark
     // ch2:  for centibar from second watermark
+    // ch2:  HydraScout soil humidity, segment 1 (second)
     // ch3:  for raw resistance value from second watermark
     // ch4:  RFU
     // ch5:  first soil temperature (e.g. DS18B20)
+    // ch5:  HydraScout soil temperature, segment 0 (first)
     // ch6:  battery voltage
     // ch7:  ambiant air temperature (e.g. DHT/SHT or from SCD30)
     // ch8:  ambiant air humidity (e.g. DHT/SHT or from SCD30)
     // ch9:  CO2 (SCD30)
     // ch10: soil temperature, 2nd DS18B20
+    // ch10: HydraScout soil temperature, segment 1 (second)
     // ch11: soil temperature, 3rd DS18B20
-    // ch12: not used
-    //...
+    // ch11: HydraScout soil temperature, segment 2 (third)
+    // ch12: HydraScout soil temperature, segment 3 (fourth)
+    // ch13: HydraScout soil humidity, segment 2 (third)
+    // ch14: HydraScout soil humidity, segment 3 (fourth)
+    // ch15-ch19: not used
     // ch20: v_bat outside tx (only for TEST_LOW_BAT)
     // ch21: current_vcc (only for TEST_LOW_BAT)
     // ch22: low voltage indication (only for TEST_LOW_BAT)
@@ -1791,6 +1819,27 @@ void measure_and_send(void) {
                 // we always use channel ch=8 for ambiant air humidity
                 lpp.addTemperature(8, ((CO2_SCD40*)sensor_ptrs[i])->get_humidity());
 #endif                
+            }
+#endif
+
+#ifdef HYDRASCOUT_SENSOR
+            if (strncmp(sensor_ptrs[i]->get_nomenclature(), "HYD", 3) == 0) {
+                // segment 0 uses ch0 (soil humidity) and ch5 (soil temperature) to match single-segment sensors
+                // segment 1 uses ch2 (soil humidity) to match 2tensiometer sensors and segments 2-3 (soil humidity) on ch13-14,
+                // segment 1 uses ch10 (soil temperature) to match 2soil_temp sensor
+                // segment 2 uses ch11 (soil temperature) to match 3soil_temp sensor
+                // segment 3 uses ch12 (soil temperature)
+                // a segment that was not read (NAN) is not added to the payload
+                // only support HydraScout with 4 segments
+                for (uint8_t s = 0; s < 4; s++) {
+                    double v = ((HYDRASCOUT*)sensor_ptrs[i])->get_soil_humidity(s);
+                    if (!isnan(v))
+                        lpp.addTemperature((s == 0) ? 0 : (s == 1) ? 2 : 11 + s, v);
+
+                    v = ((HYDRASCOUT*)sensor_ptrs[i])->get_soil_temperature(s);
+                    if (!isnan(v))
+                        lpp.addTemperature((s == 0) ? 5 : 9 + s, v);
+                }
             }
 #endif
 #endif  // USE_XLPP || defined USE_LPP
