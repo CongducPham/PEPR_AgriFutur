@@ -4,7 +4,7 @@
 
 # Ex: restore_device_sensor_values.sh 1 AA 62c7c657127dbd00011540a6 capacitive --sensors temperatureSensor_0 ...
 # this script push data backup from a device to a new created device
-# device type can be: capacitive, tensiometer, 2tensiometer, air_temp_hum, 2soil_temp, 3soil_temp, co2
+# device type can be: capacitive, tensiometer, 2tensiometer, air_temp_hum, 2soil_temp, 3soil_temp, 1hydrascout to 4hydrascout, co2
 
 # NOTE: it is recommended to delete all devices before if you directly use this script in command line
 #   > ./delete_all_devices
@@ -66,27 +66,16 @@ echo "optional dev id $OPT_DEV_ID"
 CREATE_CMD=""
 
 #it is safer to explicitly set the device creation script name based on the device type
-if [ $DEVTYPE == 'capacitive' ]; then
-  CREATE_CMD="create_new_capacitive.sh"
-
-elif [ $DEVTYPE == 'tensiometer' ]; then
-  CREATE_CMD="create_new_tensiometer.sh"
-
-elif [ $DEVTYPE == '2tensiometer' ]; then
-  CREATE_CMD="create_new_2tensiometer.sh"
-        
-elif [ $DEVTYPE == 'air_temp_hum' ]; then
-  CREATE_CMD="create_new_air_temp_hum.sh"
-
-elif [ $DEVTYPE == '2soil_temp' ]; then
-  CREATE_CMD="create_new_2soil_temp.sh"
-  
-elif [ $DEVTYPE == '3soil_temp' ]; then
-  CREATE_CMD="create_new_3soil_temp.sh"  
-        
-elif [ $DEVTYPE == 'co2' ]; then
-  CREATE_CMD="create_new_co2_temp_hum.sh"        
-fi
+#CREATE_CMD can carry options (--nb-temp, --nb-segment): it must stay unquoted when called below
+case $DEVTYPE in
+  capacitive)      CREATE_CMD="create_new_capacitive.sh" ;;
+  tensiometer)     CREATE_CMD="create_new_tensiometer.sh" ;;
+  2tensiometer)    CREATE_CMD="create_new_2tensiometer.sh" ;;
+  air_temp_hum)    CREATE_CMD="create_new_air_temp_hum.sh" ;;
+  [23]soil_temp)   CREATE_CMD="create_new_soil_temp.sh --nb-temp ${DEVTYPE:0:1}" ;;
+  [1-4]hydrascout) CREATE_CMD="create_new_hydrascout.sh --nb-segment ${DEVTYPE:0:1}" ;;
+  co2)             CREATE_CMD="create_new_co2_temp_hum.sh" ;;
+esac
 
 if [[ -n "$CREATE_CMD" ]]; then  
   if [[ -n "$DEVEUI" ]]; then
@@ -111,7 +100,7 @@ if [[ -n "$CREATE_CMD" ]]; then
     fi
   fi
 else
-  echo "--> error, no corresponding device creation script for device type $DEV_TYPE"
+  echo "--> error, no corresponding device creation script for device type $DEVTYPE"
   exit
 fi  
 

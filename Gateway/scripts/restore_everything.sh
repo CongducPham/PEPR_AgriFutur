@@ -77,8 +77,15 @@ fi
 #echo "ENTER to continue"
 #read keyboard
 
+#LPP channels used by multi-probe devices, in probe/segment order
+#soil temperature probes for 2soil_temp/3soil_temp
+SOIL_TEMP_CH=(5 10 11)
+#HydraScout segments 0..3 for 1hydrascout..4hydrascout
+HYDRA_HUM_CH=(0 2 13 14)
+HYDRA_TEMP_CH=(5 10 11 12)
+
 # we do not include loracam device type because it will be handled when loracam_stats is processed
-DEVICE_TYPES="capacitive tensiometer 2tensiometer air_temp_hum 2soil_temp 3soil_temp co2 loracam_stats"
+DEVICE_TYPES="capacitive tensiometer 2tensiometer air_temp_hum 2soil_temp 3soil_temp 1hydrascout 2hydrascout 3hydrascout 4hydrascout co2 loracam_stats"
 
 echo "Will loop for device type in $DEVICE_TYPES"
 
@@ -86,7 +93,8 @@ for DEVTYPE in $DEVICE_TYPES
 do
   #we get the device id list from the *split* file for a given device type
   #Ex: 69ac879468f319094e004fbf.capacitive.temperatureSensor_0.data_split_000.json
-  DEVID=$(ls | grep split | grep $DEVTYPE | awk -F'[_.]' '{print $1}' | uniq)
+  #match .<type>. exactly so that e.g. tensiometer does not also pick 2tensiometer files
+  DEVID=$(ls | grep split | grep "\.${DEVTYPE}\." | awk -F'[_.]' '{print $1}' | uniq)
   echo "$DEVTYPE – list of device ids"
   echo "$DEVID"
   echo "========================"
@@ -108,41 +116,48 @@ do
 
     SENSORS=""
     
-    if [ $DEVTYPE == 'capacitive' ]; then
-      SENSORS="temperatureSensor_0 temperatureSensor_5 analogInput_6"
-
-    elif [ $DEVTYPE == 'tensiometer' ]; then
-      SENSORS="temperatureSensor_0 temperatureSensor_1 temperatureSensor_5 analogInput_6"
-
-    elif [ $DEVTYPE == '2tensiometer' ]; then
-      SENSORS="temperatureSensor_0 temperatureSensor_1 temperatureSensor_2 temperatureSensor_3 temperatureSensor_5 analogInput_6"
-            
-    elif [ $DEVTYPE == 'air_temp_hum' ]; then
-      SENSORS="temperatureSensor_7 temperatureSensor_8 temperatureSensor_5 analogInput_6"
-
-    elif [ $DEVTYPE == '2soil_temp' ]; then
-      SENSORS="temperatureSensor_5 temperatureSensor_10 analogInput_6"
-      
-    elif [ $DEVTYPE == '3soil_temp' ]; then
-      SENSORS="temperatureSensor_5 temperatureSensor_10 temperatureSensor_11 analogInput_6"      
-            
-    elif [ $DEVTYPE == 'co2' ]; then
-      SENSORS="temperatureSensor_9 temperatureSensor_7 temperatureSensor_8 temperatureSensor_5 analogInput_6"                      
-    
-    elif [ $DEVTYPE == 'loracam_stats' ]; then
-      DEV_DEVADDRSHORT=$(cat sensor-backup.log | grep $DEVICE | grep backup | grep named | awk -F'[ ]' '{print $10}')
-      DEV_DEVID=$(cat sensor-backup.log | grep backup | grep "loracam device" | grep $DEV_DEVADDRSHORT | awk -F'[ ]' '{print $4}')
-      DEV_DEVNAME=$(cat sensor-backup.log | grep backup | grep "loracam device" | grep $DEV_DEVADDRSHORT | awk -F'[ ]' '{print $6}')
-      # remove address in device name, e.g. LoRaCAM_AI_DEV_2DAA --> LoRaCAM_AI_DEV 
-      DEV_DEVNAME=${DEV_DEVNAME:0:-5}
-      STATS_DEVADDRSHORT=$DEVADDR
-      STATS_DEVID=$DEVICE
-      # remove address in device name, e.g. LoRaCAM_AI_STATS_2EAA --> LoRaCAM_AI_STATS
-      STATS_DEVNAME=${DEVNAME:0:-5}
-      
-    # TODO: elif [ $DEVTYPE == 'rain_gauge' ]; then        
-    # TODO: elif [ $DEVTYPE == 'weather_station' ]; then       
-    fi
+    case $DEVTYPE in
+      capacitive)
+        SENSORS="temperatureSensor_0 temperatureSensor_5 analogInput_6"
+        ;;
+      tensiometer)
+        SENSORS="temperatureSensor_0 temperatureSensor_1 temperatureSensor_5 analogInput_6"
+        ;;
+      2tensiometer)
+        SENSORS="temperatureSensor_0 temperatureSensor_1 temperatureSensor_2 temperatureSensor_3 temperatureSensor_5 analogInput_6"
+        ;;
+      air_temp_hum)
+        SENSORS="temperatureSensor_7 temperatureSensor_8 temperatureSensor_5 analogInput_6"
+        ;;
+      [23]soil_temp)
+        #2soil_temp or 3soil_temp: the first N soil temperature channels
+        N=${DEVTYPE:0:1}
+        for ch in "${SOIL_TEMP_CH[@]:0:N}"; do SENSORS+="temperatureSensor_$ch "; done
+        SENSORS+="analogInput_6"
+        ;;
+      [1-4]hydrascout)
+        #1hydrascout to 4hydrascout: N humidity channels then N temperature channels
+        N=${DEVTYPE:0:1}
+        for ch in "${HYDRA_HUM_CH[@]:0:N}" "${HYDRA_TEMP_CH[@]:0:N}"; do SENSORS+="temperatureSensor_$ch "; done
+        SENSORS+="analogInput_6"
+        ;;
+      co2)
+        SENSORS="temperatureSensor_9 temperatureSensor_7 temperatureSensor_8 temperatureSensor_5 analogInput_6"
+        ;;
+      loracam_stats)
+        DEV_DEVADDRSHORT=$(cat sensor-backup.log | grep $DEVICE | grep backup | grep named | awk -F'[ ]' '{print $10}')
+        DEV_DEVID=$(cat sensor-backup.log | grep backup | grep "loracam device" | grep $DEV_DEVADDRSHORT | awk -F'[ ]' '{print $4}')
+        DEV_DEVNAME=$(cat sensor-backup.log | grep backup | grep "loracam device" | grep $DEV_DEVADDRSHORT | awk -F'[ ]' '{print $6}')
+        # remove address in device name, e.g. LoRaCAM_AI_DEV_2DAA --> LoRaCAM_AI_DEV 
+        DEV_DEVNAME=${DEV_DEVNAME:0:-5}
+        STATS_DEVADDRSHORT=$DEVADDR
+        STATS_DEVID=$DEVICE
+        # remove address in device name, e.g. LoRaCAM_AI_STATS_2EAA --> LoRaCAM_AI_STATS
+        STATS_DEVNAME=${DEVNAME:0:-5}
+        ;;
+      # TODO: rain_gauge)
+      # TODO: weather_station)
+    esac
     
     if [ $DEVTYPE == 'loracam_stats' ]; then
       echo "restore $DEVTYPE device $STATS_DEVID named $STATS_DEVNAME address $STATS_DEVADDRSHORT" | tee -a sensor-backup.log

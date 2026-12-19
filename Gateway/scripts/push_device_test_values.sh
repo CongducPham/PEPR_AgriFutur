@@ -11,6 +11,13 @@ if [ $# -eq 0 ]
     exit
 fi
 
+#LPP channels used by multi-probe devices, in probe/segment order
+#soil temperature probes for 2soil_temp/3soil_temp
+SOIL_TEMP_CH=(5 10 11)
+#HydraScout segments 0..3 for 1hydrascout..4hydrascout
+HYDRA_HUM_CH=(0 2 13 14)
+HYDRA_TEMP_CH=(5 10 11 12)
+
 DEVID=`/home/pi/scripts/show_device_by_name.sh ${1} id | tr -d '\"'`
 
 #for testing
@@ -28,33 +35,41 @@ if [[ -n "$DEVID" ]]; then
     
     SENSORS=""
     
-    if [ $DEVTYPE == 'capacitive' ]; then
-      SENSORS="temperatureSensor_0 temperatureSensor_5 analogInput_6"
-    
-    elif [ $DEVTYPE == 'tensiometer' ]; then
-      SENSORS="temperatureSensor_0 temperatureSensor_1 temperatureSensor_5 analogInput_6"
-    
-    elif [ $DEVTYPE == '2tensiometer' ]; then
-      SENSORS="temperatureSensor_0 temperatureSensor_1 temperatureSensor_2 temperatureSensor_3 temperatureSensor_5 analogInput_6"
-            
-    elif [ $DEVTYPE == 'air_temp_hum' ]; then
-      SENSORS="temperatureSensor_7 temperatureSensor_8 temperatureSensor_5 analogInput_6"
-    
-    elif [ $DEVTYPE == '2soil_temp' ]; then
-      SENSORS="temperatureSensor_5 temperatureSensor_10 analogInput_6"
-      
-    elif [ $DEVTYPE == '3soil_temp' ]; then
-      SENSORS="temperatureSensor_5 temperatureSensor_10 temperatureSensor_11 analogInput_6"      
-            
-    elif [ $DEVTYPE == 'co2' ]; then
-      SENSORS="temperatureSensor_9 temperatureSensor_7 temperatureSensor_8 temperatureSensor_5 analogInput_6"
-    
-    elif [ $DEVTYPE == 'loracam' ]; then
-      SENSORS="imagePkt"
-    
-    elif [ $DEVTYPE == 'loracam_stats' ]; then
-      SENSORS="analogOutput_10 analogOutput_11 analogOutput_12 analogOutput_13"
-    fi
+    case $DEVTYPE in
+      capacitive)
+        SENSORS="temperatureSensor_0 temperatureSensor_5 analogInput_6"
+        ;;
+      tensiometer)
+        SENSORS="temperatureSensor_0 temperatureSensor_1 temperatureSensor_5 analogInput_6"
+        ;;
+      2tensiometer)
+        SENSORS="temperatureSensor_0 temperatureSensor_1 temperatureSensor_2 temperatureSensor_3 temperatureSensor_5 analogInput_6"
+        ;;
+      air_temp_hum)
+        SENSORS="temperatureSensor_7 temperatureSensor_8 temperatureSensor_5 analogInput_6"
+        ;;
+      [23]soil_temp)
+        #2soil_temp or 3soil_temp: the first N soil temperature channels
+        N=${DEVTYPE:0:1}
+        for ch in "${SOIL_TEMP_CH[@]:0:N}"; do SENSORS+="temperatureSensor_$ch "; done
+        SENSORS+="analogInput_6"
+        ;;
+      [1-4]hydrascout)
+        #1hydrascout to 4hydrascout: N humidity channels then N temperature channels
+        N=${DEVTYPE:0:1}
+        for ch in "${HYDRA_HUM_CH[@]:0:N}" "${HYDRA_TEMP_CH[@]:0:N}"; do SENSORS+="temperatureSensor_$ch "; done
+        SENSORS+="analogInput_6"
+        ;;
+      co2)
+        SENSORS="temperatureSensor_9 temperatureSensor_7 temperatureSensor_8 temperatureSensor_5 analogInput_6"
+        ;;
+      loracam)
+        SENSORS="imagePkt"
+        ;;
+      loracam_stats)
+        SENSORS="analogOutput_10 analogOutput_11 analogOutput_12 analogOutput_13"
+        ;;
+    esac
     
     if [[ -n "$SENSORS" ]]; then
     
