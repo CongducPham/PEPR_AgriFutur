@@ -111,7 +111,7 @@ do
     #   backup loracam device 69b58d5b68f31909640c2614 named LoRaCAM_AI_DEV_2DAA address 2DAA    
     #   ...
     DEVNAME=$(cat sensor-backup.log | grep $DEVICE | grep backup | grep named | awk -F'[ ]' '{print $6}')
-    DEVIDX=$(cat sensor-backup.log | grep $DEVICE | grep backup | grep named | awk -F'[ ]' '{print $6}' | awk -F'[_]' '{print $2}')
+    DEVIDX=${DEVNAME##*_}
     DEVADDR=$(cat sensor-backup.log | grep $DEVICE | grep backup | grep named | awk -F'[ ]' '{print $8}')
 
     SENSORS=""
