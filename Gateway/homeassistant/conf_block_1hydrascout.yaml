@@ -1,0 +1,15 @@
+## start 1hydrascout block
+sensor 1hydrascout:
+  - platform: rest
+    resource: http://localhost/devices/XXDEV/sensors/temperatureSensor_0/value
+    name: XXNAME/Soil Humidity Segment 1
+    unit_of_measurement: "%"
+  - platform: rest
+    resource: http://localhost/devices/XXDEV/sensors/temperatureSensor_5/value
+    name: XXNAME/Soil Temperature Segment 1
+    unit_of_measurement: "°C"
+  - platform: rest
+    resource: http://localhost/devices/XXDEV/sensors/analogInput_6/value
+    name: XXNAME/Battery voltage
+    unit_of_measurement: "Volts"
+## end 1hydrascout block

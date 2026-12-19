@@ -1,9 +1,9 @@
 ##start xxname
-##start hydrascout block
+##start 3hydrascout block
       - type: vertical-stack
         cards:
           - type: entities
-            title: HydraScout Sensor
+            title: HydraScout Sensor (3 segments)
             entities:
               - entity: sensor.xxname_soil_humidity_segment_1
                 secondary_info: last-updated
@@ -14,9 +14,6 @@
               - entity: sensor.xxname_soil_humidity_segment_3
                 secondary_info: last-updated
                 icon: mdi:water-percent
-              - entity: sensor.xxname_soil_humidity_segment_4
-                secondary_info: last-updated
-                icon: mdi:water-percent
               - entity: sensor.xxname_soil_temperature_segment_1
                 secondary_info: last-updated
                 icon: mdi:thermometer
@@ -24,9 +21,6 @@
                 secondary_info: last-updated
                 icon: mdi:thermometer
               - entity: sensor.xxname_soil_temperature_segment_3
-                secondary_info: last-updated
-                icon: mdi:thermometer
-              - entity: sensor.xxname_soil_temperature_segment_4
                 secondary_info: last-updated
                 icon: mdi:thermometer
               - entity: sensor.xxname_battery_voltage
@@ -35,7 +29,6 @@
           - type: grid
             columns: 2
             cards:
-              # TODO: add a hydrascout.png picture in www/sensors, soil_temp.png is used for now
               - type: picture
                 image: /local/sensors/hydrascout.png
               - type: history-graph
@@ -44,13 +37,11 @@
                   - entity: sensor.xxname_soil_humidity_segment_1
                   - entity: sensor.xxname_soil_humidity_segment_2
                   - entity: sensor.xxname_soil_humidity_segment_3
-                  - entity: sensor.xxname_soil_humidity_segment_4
           - type: history-graph
             title: Soil temperature
             entities:
               - entity: sensor.xxname_soil_temperature_segment_1
               - entity: sensor.xxname_soil_temperature_segment_2
               - entity: sensor.xxname_soil_temperature_segment_3
-              - entity: sensor.xxname_soil_temperature_segment_4
-##end hydrascout block - leave CR at end of this line
+##end 3hydrascout block - leave CR at end of this line
 ##end xxname

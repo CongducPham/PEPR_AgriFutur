@@ -1,0 +1,39 @@
+##start xxname
+##start 2hydrascout block
+      - type: vertical-stack
+        cards:
+          - type: entities
+            title: HydraScout Sensor (2 segments)
+            entities:
+              - entity: sensor.xxname_soil_humidity_segment_1
+                secondary_info: last-updated
+                icon: mdi:water-percent
+              - entity: sensor.xxname_soil_humidity_segment_2
+                secondary_info: last-updated
+                icon: mdi:water-percent
+              - entity: sensor.xxname_soil_temperature_segment_1
+                secondary_info: last-updated
+                icon: mdi:thermometer
+              - entity: sensor.xxname_soil_temperature_segment_2
+                secondary_info: last-updated
+                icon: mdi:thermometer
+              - entity: sensor.xxname_battery_voltage
+                secondary_info: last-updated
+                icon: mdi:battery
+          - type: grid
+            columns: 2
+            cards:
+              - type: picture
+                image: /local/sensors/hydrascout.png
+              - type: history-graph
+                title: Soil humidity
+                entities:
+                  - entity: sensor.xxname_soil_humidity_segment_1
+                  - entity: sensor.xxname_soil_humidity_segment_2
+          - type: history-graph
+            title: Soil temperature
+            entities:
+              - entity: sensor.xxname_soil_temperature_segment_1
+              - entity: sensor.xxname_soil_temperature_segment_2
+##end 2hydrascout block - leave CR at end of this line
+##end xxname

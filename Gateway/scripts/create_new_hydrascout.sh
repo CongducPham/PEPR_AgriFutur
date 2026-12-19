@@ -1,26 +1,44 @@
 #!/bin/bash
 
-# Ex: create_new_hydrascout.sh 1 F1
-# creates a HydraScout multi-segment soil sensor device named HYDRASCOUT_1 with address 26011DF1
+# Creates a HydraScout multi-segment soil sensor device with 1 to 4 segments.
+#
+# --nb-segment is mandatory and gives the number of segments of the HydraScout probe (1 to 4).
+# Each segment gives one soil humidity and one soil temperature logical sensor.
+#   --nb-segment 1  ->  name 1HYDRASCOUT_<idx>, type 1hydrascout, HA blocks *_1hydrascout.yaml
+#   --nb-segment 2  ->  name 2HYDRASCOUT_<idx>, type 2hydrascout, HA blocks *_2hydrascout.yaml
+#   --nb-segment 3  ->  name 3HYDRASCOUT_<idx>, type 3hydrascout, HA blocks *_3hydrascout.yaml
+#   --nb-segment 4  ->  name 4HYDRASCOUT_<idx>, type 4hydrascout, HA blocks *_4hydrascout.yaml
+#
+# LPP channels, segment 1 first (see create_full_hydrascout_device_with_dev_addr.sh):
+#   soil humidity:    0, 2, 13, 14
+#   soil temperature: 5, 10, 11, 12
+#   battery voltage:  analogInput_6
+#
+# Ex: create_new_hydrascout.sh --nb-segment 4 1 F1
+# creates a 4-segment HydraScout device named 4HYDRASCOUT_1 with address 26011DF1
 # it is recommended to use F1, F2, F3,... to match the default address in the Generic_Simple_Sensor_Node code
 
 # you can add parameter to indicate a specific device id to be assigned to the created device
-# Ex: create_new_hydrascout.sh 1 F1 --dev-id 64425c0068f31909357de7c8
+# Ex: create_new_hydrascout.sh --nb-segment 4 1 F1 --dev-id 64425c0068f31909357de7c8
 # you can add a parameter to indicate that initial values should not be inserted
-# Ex: create_new_hydrascout.sh 1 F1 --no-init
+# Ex: create_new_hydrascout.sh --nb-segment 4 1 F1 --no-init
 # you can add a parameter to not delete the LAST_CREATED_DEVICE.txt file
-# Ex: create_new_hydrascout.sh 1 F1 --no-delete
+# Ex: create_new_hydrascout.sh --nb-segment 4 1 F1 --no-delete
 # you can add a parameter to only test the parameter handling, nothing is created
-# Ex: create_new_hydrascout.sh 1 F1 --dry-run
+# Ex: create_new_hydrascout.sh --nb-segment 4 1 F1 --dry-run
 
 # you can add 3 parameters to indicate full dev addr, appSKey and nwkSKey for a fully customized device
-# Ex: create_new_hydrascout.sh 1 --dev-full-addr 260B4515 --appskey BEB72ECC54873DAB0AEE5478ADAB41B7 --nwkskey 262060AA21142DAF8D05902C54F34C58
+# Ex: create_new_hydrascout.sh --nb-segment 4 1 --dev-full-addr 260B4515 --appskey BEB72ECC54873DAB0AEE5478ADAB41B7 --nwkskey 262060AA21142DAF8D05902C54F34C58
 #
 # full addr is 32 bits (8 HEX digits), appSkey and nwkSKey are 128 bits (32 HEX digits)
 
 # or, you can use the --dev-eui parameter to indicate a device EUI, typically for OTAA devices
 # that will have the device address, appSKey and nwkSKey assigned by a Network Server (e.g. TTN or Chirpstack).
-# Ex: create_new_hydrascout.sh 1 --no-init --dev-eui AC1F09FFFE12DA3F
+# Ex: create_new_hydrascout.sh --nb-segment 4 1 --no-init --dev-eui AC1F09FFFE12DA3F
+
+SCRIPTS_DIR="/home/pi/scripts"
+
+NB_SEGMENT=""
 
 DRY_RUN=false
 OPT_DRY_RUN=""
@@ -44,6 +62,10 @@ POSITIONAL=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --nb-segment)
+      NB_SEGMENT=$2
+      shift 2
+      ;;
     --dev-id)
       OPT_DEV_ID="--dev-id $2"
       shift 2
@@ -91,7 +113,22 @@ done
 
 set -- "${POSITIONAL[@]}"
 
-DEFAULT_HYDRASCOUT_NAME="HYDRASCOUT_${1}"
+if [[ "$NB_SEGMENT" != "1" && "$NB_SEGMENT" != "2" && "$NB_SEGMENT" != "3" && "$NB_SEGMENT" != "4" ]]; then
+  echo "--nb-segment must be 1, 2, 3 or 4 (got: '${NB_SEGMENT}')"
+  echo "Ex: create_new_hydrascout.sh --nb-segment 4 1 F1"
+  exit 1
+fi
+
+if $DRY_RUN; then
+  echo "--> DRY RUN mode for testing"
+fi
+
+# same name and type convention as the 2soil_temp / 3soil_temp devices
+DEV_TYPE="${NB_SEGMENT}hydrascout"
+DEFAULT_HYDRASCOUT_NAME="${NB_SEGMENT}HYDRASCOUT_${1}"
+
+echo "Number of HydraScout segments: $NB_SEGMENT"
+echo "Device type: $DEV_TYPE"
 
 DEV_IDX="$1"
 echo "Device idx: $DEV_IDX"
@@ -122,8 +159,8 @@ if [[ -n $DEV_EUI ]]; then
     echo "Device EUI: ${DEV_EUI} not ok"
     exit
   fi 
-  echo "--> calling create_full_hydrascout_device_with_dev_addr.sh ${DEFAULT_HYDRASCOUT_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_EUI"
-  /home/pi/scripts/create_full_hydrascout_device_with_dev_addr.sh ${DEFAULT_HYDRASCOUT_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_EUI
+  echo "--> calling create_full_hydrascout_device_with_dev_addr.sh ${DEFAULT_HYDRASCOUT_NAME} --nb-segment ${NB_SEGMENT} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_EUI"
+  ${SCRIPTS_DIR}/create_full_hydrascout_device_with_dev_addr.sh ${DEFAULT_HYDRASCOUT_NAME} --nb-segment ${NB_SEGMENT} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_EUI
 else
   if [[ -n $DEV_FULL_ADDR ]]; then
     if [[ ${#DEV_FULL_ADDR} -eq 8 ]]; then
@@ -153,24 +190,24 @@ else
   fi  
   
   if [[ -n $DEV_FULL_ADDR ]]; then
-    echo "--> calling create_full_hydrascout_device_with_dev_addr.sh ${DEFAULT_HYDRASCOUT_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY"
-    /home/pi/scripts/create_full_hydrascout_device_with_dev_addr.sh ${DEFAULT_HYDRASCOUT_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY
+    echo "--> calling create_full_hydrascout_device_with_dev_addr.sh ${DEFAULT_HYDRASCOUT_NAME} --nb-segment ${NB_SEGMENT} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY"
+    ${SCRIPTS_DIR}/create_full_hydrascout_device_with_dev_addr.sh ${DEFAULT_HYDRASCOUT_NAME} --nb-segment ${NB_SEGMENT} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY
   else
-    echo "--> calling create_full_hydrascout_device_with_dev_addr.sh ${DEFAULT_HYDRASCOUT_NAME} $DEV_ADDR $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT"
-    /home/pi/scripts/create_full_hydrascout_device_with_dev_addr.sh ${DEFAULT_HYDRASCOUT_NAME} $DEV_ADDR $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT
+    echo "--> calling create_full_hydrascout_device_with_dev_addr.sh ${DEFAULT_HYDRASCOUT_NAME} --nb-segment ${NB_SEGMENT} $DEV_ADDR $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT"
+    ${SCRIPTS_DIR}/create_full_hydrascout_device_with_dev_addr.sh ${DEFAULT_HYDRASCOUT_NAME} --nb-segment ${NB_SEGMENT} $DEV_ADDR $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT
   fi
 fi
 
-DEVICE=`cat /home/pi/scripts/LAST_CREATED_DEVICE.txt`
+DEVICE=`cat ${SCRIPTS_DIR}/LAST_CREATED_DEVICE.txt`
 echo "--> created device is $DEVICE"
 
-#the soil temperature sensors are already created by create_full_hydrascout_device_with_dev_addr.sh
+#the soil humidity and soil temperature sensors of the ${NB_SEGMENT} segments are already created by create_full_hydrascout_device_with_dev_addr.sh
 #so we only add the voltage monitor sensor
 echo "--> calling create_only_voltage_monitor_sensor.sh $DEVICE"
 if $DRY_RUN; then
-  echo "--> DRY RUN: /home/pi/scripts/create_only_voltage_monitor_sensor.sh $DEVICE"
+  echo "--> DRY RUN: ${SCRIPTS_DIR}/create_only_voltage_monitor_sensor.sh $DEVICE"
 else
-  /home/pi/scripts/create_only_voltage_monitor_sensor.sh $DEVICE
+  ${SCRIPTS_DIR}/create_only_voltage_monitor_sensor.sh $DEVICE
 fi
 
 if $INIT_VALUE; then
@@ -191,12 +228,12 @@ fi
 if $DELETE_DEVICE_ID_FILE; then
 
 #remove LAST_CREATED_DEVICE.txt
-rm /home/pi/scripts/LAST_CREATED_DEVICE.txt
+rm ${SCRIPTS_DIR}/LAST_CREATED_DEVICE.txt
 
 fi
 
 if $DRY_RUN; then
-echo "--> DRY RUN: skip HA configuration"
+echo "--> DRY RUN: skip HA configuration (would use conf_block_${DEV_TYPE}.yaml and view_block_${DEV_TYPE}.yaml)"
 exit
 fi
 
@@ -212,14 +249,14 @@ else
 	echo "Detected existing Home Assistant configuration file"	
 fi
 
-echo "Copy conf_block_hydrascout.yaml into packages/${DEFAULT_HYDRASCOUT_YAML_FILE}"
-cp ${HA_HOME}/conf_block_hydrascout.yaml ${HA_HOME}/packages/${DEFAULT_HYDRASCOUT_YAML_FILE} 
+echo "Copy conf_block_${DEV_TYPE}.yaml into packages/${DEFAULT_HYDRASCOUT_YAML_FILE}"
+cp ${HA_HOME}/conf_block_${DEV_TYPE}.yaml ${HA_HOME}/packages/${DEFAULT_HYDRASCOUT_YAML_FILE} 
 sed -i "s/XXDEV/$DEVICE/g" ${HA_HOME}/packages/${DEFAULT_HYDRASCOUT_YAML_FILE}
 sed -i "s/XXNAME/${DEFAULT_HYDRASCOUT_NAME}/g" ${HA_HOME}/packages/${DEFAULT_HYDRASCOUT_YAML_FILE}
 sed -i "s/xxname/${DEFAULT_HYDRASCOUT_NAME,,}/g" ${HA_HOME}/packages/${DEFAULT_HYDRASCOUT_YAML_FILE}
 
 echo "Adding into my_default_view.yaml"
-cat ${HA_HOME}/view_block_hydrascout.yaml >> ${HA_HOME}/my_default_view.yaml
+cat ${HA_HOME}/view_block_${DEV_TYPE}.yaml >> ${HA_HOME}/my_default_view.yaml
 sed -i "s/xxname/${DEFAULT_HYDRASCOUT_NAME,,}/g" ${HA_HOME}/my_default_view.yaml 
 
 echo "Copy packages/${DEFAULT_HYDRASCOUT_YAML_FILE} to homeassistant:/config/packages"

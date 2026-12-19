@@ -85,9 +85,9 @@ fi
 DEV_NAME="$1"
 echo "Device name: $DEV_NAME"
 
-# if $DEVNAME starts with "2", e.g. 2SOIL_TEMP, then device type is 2soil_temp
-# if $DEVNAME starts with "3", e.g. 3SOIL_TEMP, then device type is 3soil_temp
-DEV_TYPE="${DEVNAME:0:1}soil_temp"
+# if $DEV_NAME starts with "2", e.g. 2SOIL_TEMP, then device type is 2soil_temp
+# if $DEV_NAME starts with "3", e.g. 3SOIL_TEMP, then device type is 3soil_temp
+DEV_TYPE="${DEV_NAME:0:1}soil_temp"
 
 echo "Optional device id: $DEV_ID"
 echo "Optional init value: $INIT_VALUE"

@@ -46,23 +46,59 @@ to create a device with 2 soil tensiometer sensors named `2TENSIOMETER_1` with a
 
 to create a device with an ambient air temperature/humidity sensor named `AIR_TEMP_HUM_1` with address `0x26011DC1`. To work out-of-the-box with the `Generic_Simple_Sensor_Node` Arduino code, it is recommended to use C1, C2, C3, etc. for ambient air temperature/humidity devices. 
 
-#### `create_new_2soil_temp.sh`
+#### `create_new_soil_temp.sh`
+
+	> ./create_new_soil_temp.sh --nb-temp 2 1 D1
+
+to create a device with soil temperature sensors (DS18B20 probes). The `--nb-temp` option is mandatory and gives the number of soil temperature probes, which can be 2 or 3:
+
+- `--nb-temp 2` creates a device named `2SOIL_TEMP_1`, of type `2soil_temp`, with address `0x26011DD1`
+- `--nb-temp 3` creates a device named `3SOIL_TEMP_1`, of type `3soil_temp`, with address `0x26011DD1`
+
+	> ./create_new_soil_temp.sh --nb-temp 3 1 D1
+
+The probes use the LPP channels 5, 10 and 11, in this order (the third channel is only created with `--nb-temp 3`). To work out-of-the-box with the `Generic_Simple_Sensor_Node` Arduino code, it is recommended to use D1, D2, D3, etc. for soil temperature devices. You can decide whether indexes for `3SOIL_TEMP` devices are following those of `2SOIL_TEMP` devices or not, i.e. `2SOIL_TEMP_1` then `3SOIL_TEMP_2` or `2SOIL_TEMP_1` then `3SOIL_TEMP_1`. The Home Assistant blocks that are used are `conf_block_2soil_temp.yaml`/`view_block_2soil_temp.yaml` or `conf_block_3soil_temp.yaml`/`view_block_3soil_temp.yaml`.
+
+`--nb-temp` can be placed anywhere on the command line and can be combined with all the other options of the `create_new_xxxxx.sh` scripts (`--dev-id`, `--no-init`, `--no-delete`, `--dry-run`, `--dev-full-addr`/`--appskey`/`--nwkskey`, `--dev-eui`).
+
+#### `create_new_2soil_temp.sh` and `create_new_3soil_temp.sh`
 
 	> ./create_new_2soil_temp.sh 1 D1
-
-to create a device with 2 soil temperature sensors named `2SOIL_TEMP_1` with address `0x26011DD1`. To work out-of-the-box with the `Generic_Simple_Sensor_Node` Arduino code, it is recommended to use D1, D2, D3, etc. for devices with 2 soil temperature sensors. 
-
-#### `create_new_3soil_temp.sh`
-
 	> ./create_new_3soil_temp.sh 1 D1
 
-to create a device with 3 soil temperature sensors named `3SOIL_TEMP_1` with address `0x26011DD1`. It is also advised for devices with 3 soil temperature sensors to use D1, D2, D3, etc. However, you can decide whether indexes for `3SOIL_TEMP` devices are following those of `2SOIL_TEMP` devices or not, i.e. `2SOIL_TEMP_1` then `3SOIL_TEMP_2` or `2SOIL_TEMP_1` then `3SOIL_TEMP_1`.
+These 2 scripts are now one-line wrappers around `create_new_soil_temp.sh`: `create_new_2soil_temp.sh` simply runs `create_new_soil_temp.sh --nb-temp 2` and `create_new_3soil_temp.sh` simply runs `create_new_soil_temp.sh --nb-temp 3`, passing all the other parameters unchanged. They are kept for compatibility with existing scripts that call them (e.g. the `boot/*/gw-auto-config.sh` boot configurations or `restore_device_sensor_values.sh`), so these continue to work without any change. They create exactly the same devices as before (same name, same type, same LPP channels, same HA blocks). For new deployments, you can use either form, the following 2 commands being equivalent:
+
+	> ./create_new_3soil_temp.sh 1 D1
+	> ./create_new_soil_temp.sh --nb-temp 3 1 D1
 
 #### `create_new_co2_temp_hum.sh`
 
 	> ./create_new_co2_temp_hum.sh 1 E1
 
 to create a device with a CO2 sensor (usually air temperature and humidity are also measured; this is the case for the Sensirion SCD30/40) named `CO2_1` with address `0x26011DE1`. To work out-of-the-box with the `Generic_Simple_Sensor_Node` Arduino code, it is recommended to use E1, E2, E3, etc. for devices with a CO2 sensor.
+
+#### `create_new_hydrascout.sh`
+
+	> ./create_new_hydrascout.sh --nb-segment 4 1 F1
+
+to create a device with a HydraScout 4-segment soil probe named `4HYDRASCOUT_1`, of type `4hydrascout`, with address `0x26011DF1`. The `--nb-segment` option is mandatory and gives the number of segments of the HydraScout probe, from 1 to 4. The device name and type follow the number of segments: `1HYDRASCOUT_1`/`1hydrascout`, `2HYDRASCOUT_1`/`2hydrascout`, `3HYDRASCOUT_1`/`3hydrascout` or `4HYDRASCOUT_1`/`4hydrascout`.
+
+	> ./create_new_hydrascout.sh --nb-segment 2 2 F2
+
+creates a 2-segment HydraScout device named `2HYDRASCOUT_2` with address `0x26011DF2`.
+
+Each segment provides one soil humidity and one soil temperature logical sensor. The LPP channels have been chosen to match those used by the other soil humidity and soil temperature sensors, segment 1 first:
+
+| Segment | Soil humidity | Soil temperature |
+|---------|---------------|------------------|
+| 1       | channel 0     | channel 5        |
+| 2       | channel 2     | channel 10       |
+| 3       | channel 13    | channel 11       |
+| 4       | channel 14    | channel 12       |
+
+Only the channels of the requested segments are created. A logical sensor for the battery voltage (`analogInput_6`) is also added. To work out-of-the-box with the `Generic_Simple_Sensor_Node` Arduino code, it is recommended to use F1, F2, F3, etc. for HydraScout devices. The Home Assistant blocks that are used are `conf_block_Nhydrascout.yaml`/`view_block_Nhydrascout.yaml`, where N is the number of segments (e.g. `conf_block_4hydrascout.yaml`).
+
+As for `create_new_soil_temp.sh`, `--nb-segment` can be placed anywhere on the command line and can be combined with all the other options of the `create_new_xxxxx.sh` scripts.
 
 #### `create_new_loracam_.sh`
 
@@ -72,6 +108,11 @@ to create a LoRaCAM-AI device named `LoRaCAM_AI_DEV_2DAA` with address `0x26012D
 
 You can take example from all these scripts to create your own scripts, according to your needs.
 
+**Testing without creating anything**: all the `create_new_xxxxx.sh` scripts accept a `--dry-run` parameter that only prints what would be done, without creating any device:
+
+	> ./create_new_soil_temp.sh --nb-temp 3 1 D1 --dry-run
+	> ./create_new_hydrascout.sh --nb-segment 4 1 F1 --dry-run
+
 **Note**: if you dynamically call these scripts from command line to create new devices, you should use the `sudo` command:
 
 	> sudo ./create_new_capacitive.sh 1 AA
@@ -79,6 +120,10 @@ You can take example from all these scripts to create your own scripts, accordin
 **Fully customized device**: There is the possibility to set the device LoRaWAN address, NwkSKey and AppSKey to arbitrary values. All the previously listed `create_new_xxxxx.sh` scripts (except for `create_new_loracam_.sh`) can take 3 additional parameters to indicate the full LoRaWAN device address, the NwkSKey and the AppSKey. 
 
 	> sudo ./create_new_capacitive.sh 1 --dev-full-addr 260B4515 --appskey BEB72ECC54873DAB0AEE5478ADAB41B7 --nwkskey 262060AA21142DAF8D05902C54F34C58
+
+For `create_new_soil_temp.sh` and `create_new_hydrascout.sh`, do not forget the mandatory `--nb-temp` or `--nb-segment` option:
+
+	> sudo ./create_new_hydrascout.sh --nb-segment 4 1 --dev-full-addr 260B4515 --appskey BEB72ECC54873DAB0AEE5478ADAB41B7 --nwkskey 262060AA21142DAF8D05902C54F34C58
 
 **OTAA device**: Devices built with the PCBv5 with a RAK3172 LoRaWAN radio module can use Over-The-Air-Activation (OTAA) method to get their device LoRaWAN address, NwkSKey and AppSKey from a Network Server (e.g. TTN or Chirpstack). To create device that are OTAA-enabled, refer to this specific [README_OTAA](https://github.com/CongducPham/PEPR_AgriFutur/blob/main/Gateway/scripts/README_OTAA.md).
 

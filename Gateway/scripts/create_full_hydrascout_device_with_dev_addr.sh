@@ -1,8 +1,12 @@
 #!/bin/bash
 
-# Ex: create_full_hydrascout_device_with_dev_addr.sh HYDRASCOUT_1 F1
-# this script creates a HydraScout multi-segment soil sensor device named HYDRASCOUT_1 and dev addr 26011Dyy
+# Ex: create_full_hydrascout_device_with_dev_addr.sh 4HYDRASCOUT_1 F1 --nb-segment 4
+# this script creates a 4-segment HydraScout soil sensor device named 4HYDRASCOUT_1 and dev addr 26011Dyy
 # for HydraScout, it is recommended to use F1, F2, F3,... for yy
+#
+# --nb-segment gives the number of segments (1 to 4), 4 if not given.
+# Only the logical sensors of the first nb-segment segments are created, and the device type
+# (meta.type of the device and of each sensor) is <nb-segment>hydrascout, e.g. 2hydrascout
 #
 # XLPP channels used by the Generic_Simple_Sensor_Node code for the HydraScout:
 #   ch0:     soil humidity, segment 0 (same channel as single-segment soil humidity sensors)
@@ -14,29 +18,31 @@
 #   ch6:     battery voltage (added by create_new_hydrascout.sh)
 
 # you can add a parameter to indicate a specific device id to be assigned to the created device
-# Ex: create_full_hydrascout_device_with_dev_addr.sh HYDRASCOUT_1 F1 --dev-id 64425c0068f31909357de7c8
+# Ex: create_full_hydrascout_device_with_dev_addr.sh 4HYDRASCOUT_1 F1 --nb-segment 4 --dev-id 64425c0068f31909357de7c8
 
 # you can add a parameter to indicate that initial values should not be inserted
-# Ex: create_full_hydrascout_device_with_dev_addr.sh HYDRASCOUT_1 F1 --no-init
+# Ex: create_full_hydrascout_device_with_dev_addr.sh 4HYDRASCOUT_1 F1 --nb-segment 4 --no-init
 
 # you can add 3 parameters to indicate full dev addr, appSKey and nwkSKey for a customized device
-# Ex: create_full_hydrascout_device_with_dev_addr.sh HYDRASCOUT_1 --no-init --dev-full-addr 260B4515 --appskey BEB72ECC54873DAB0AEE5478ADAB41B7 --nwkskey 262060AA21142DAF8D05902C54F34C58
+# Ex: create_full_hydrascout_device_with_dev_addr.sh 4HYDRASCOUT_1 --nb-segment 4 --no-init --dev-full-addr 260B4515 --appskey BEB72ECC54873DAB0AEE5478ADAB41B7 --nwkskey 262060AA21142DAF8D05902C54F34C58
 #
 # full addr is 32 bits (8 HEX digits), appSkey and nwkSKey are 128 bits (32 HEX digits)
 
 # or, you can use the --dev-eui parameter to indicate a device EUI, typically for OTAA devices
 # that will have the device address, appSKey and nwkSKey assigned by a Network Server (e.g. TTN or Chirpstack).
-# Ex: create_full_hydrascout_device_with_dev_addr.sh HYDRASCOUT_1 --no-init --dev-eui AC1F09FFFE12DA3F
+# Ex: create_full_hydrascout_device_with_dev_addr.sh 4HYDRASCOUT_1 --nb-segment 4 --no-init --dev-eui AC1F09FFFE12DA3F
 
 if [ $# -eq 0 ]
   then
     echo "No arguments supplied"
     echo "Need the device name index and the last byte of the device address"
-    echo "e.g. create_full_hydrascout_device_with_dev_addr.sh HYDRASCOUT_1 F1"
+    echo "e.g. create_full_hydrascout_device_with_dev_addr.sh 4HYDRASCOUT_1 F1 --nb-segment 4"
     exit
 fi
 
 DRY_RUN=false
+
+NB_SEGMENT=4
 
 DEV_ID=""
 INIT_VALUE=true
@@ -50,6 +56,10 @@ POSITIONAL=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --nb-segment)
+      NB_SEGMENT=$2
+      shift 2
+      ;;
     --dev-id)
       DEV_ID="$2"
       shift 2
@@ -91,8 +101,17 @@ if $DRY_RUN; then
   echo "--> DRY RUN mode for testing"
 fi 
 
+if [[ "$NB_SEGMENT" != "1" && "$NB_SEGMENT" != "2" && "$NB_SEGMENT" != "3" && "$NB_SEGMENT" != "4" ]]; then
+  echo "--nb-segment must be 1, 2, 3 or 4 (got: '${NB_SEGMENT}')"
+  exit 1
+fi
+
+DEV_TYPE="${NB_SEGMENT}hydrascout"
+
 DEV_NAME="$1"
 echo "Device name: $DEV_NAME"
+echo "Number of HydraScout segments: $NB_SEGMENT"
+echo "Device type: $DEV_TYPE"
 
 echo "Optional device id: $DEV_ID"
 echo "Optional init value: $INIT_VALUE"
@@ -162,8 +181,12 @@ DATE=`date +"%Y-%m-%dT%H:%M:%S.%3N%:z"`
 echo "--> Use date of $DATE"
 
 # XLPP channels of the HydraScout segments, segment 1 is the top segment (segment 0 in the Arduino code)
-HUM_CHANNELS=(0 2 13 14)
-TEMP_CHANNELS=(5 10 11 12)
+ALL_HUM_CHANNELS=(0 2 13 14)
+ALL_TEMP_CHANNELS=(5 10 11 12)
+
+# keep only the channels of the first NB_SEGMENT segments
+HUM_CHANNELS=("${ALL_HUM_CHANNELS[@]:0:$NB_SEGMENT}")
+TEMP_CHANNELS=("${ALL_TEMP_CHANNELS[@]:0:$NB_SEGMENT}")
 
 # build the JSON of one logical sensor: sensor_json <xlpp channel> <kind> <name>
 sensor_json() {
@@ -176,7 +199,7 @@ sensor_json() {
       \"createdBy\":\"wazigate-lora\",
       \"kind\":\"${2}\",
       \"model\":\"HydraScout\",
-      \"type\":\"hydrascout\"
+      \"type\":\"${DEV_TYPE}\"
     },
     \"name\":\"${3}\",
     \"quantity\":\"\",
@@ -186,10 +209,10 @@ sensor_json() {
 }
 
 SENSORS_JSON=""
-for s in 0 1 2 3; do
+for (( s=0; s<NB_SEGMENT; s++ )); do
   SENSORS_JSON="${SENSORS_JSON}$(sensor_json ${HUM_CHANNELS[$s]} "soil humidity" "Soil Humidity Segment $((s+1))"),"
 done
-for s in 0 1 2 3; do
+for (( s=0; s<NB_SEGMENT; s++ )); do
   SENSORS_JSON="${SENSORS_JSON}$(sensor_json ${TEMP_CHANNELS[$s]} "degree Celsius" "Soil Temperature Segment $((s+1))"),"
 done
 #remove last comma
@@ -202,7 +225,7 @@ DEVICE_JSON="{
   \"meta\":
   {
     \"model\":\"HydraScout\",
-    \"type\":\"hydrascout\"
+    \"type\":\"${DEV_TYPE}\"
   },
   \"sensors\":[${SENSORS_JSON}]}"
 
@@ -217,7 +240,7 @@ fi
 echo $DEVICE > /home/pi/scripts/LAST_CREATED_DEVICE.txt
 echo "device $DEVICE"
 echo "		name: ${DEV_NAME}"
-echo "		with 4 Soil Humidity and 4 Soil Temperature segments from HydraScout"
+echo "		with ${NB_SEGMENT} Soil Humidity and ${NB_SEGMENT} Soil Temperature segments from HydraScout"
 
 echo "--> Make it LoRaWAN"
 
