@@ -17,6 +17,9 @@
 # that will have the device address, appSKey and nwkSKey assigned by a Network Server (e.g. TTN or Chirpstack).
 # Ex: create_new_co2_temp_hum.sh 1 --no-init --dev-eui AC1F09FFFE12DA3F
 
+DRY_RUN=false
+OPT_DRY_RUN=""
+
 OPT_DEV_ID=""
 OPT_NO_INIT=""
 INIT_VALUE=true
@@ -69,6 +72,11 @@ while [[ $# -gt 0 ]]; do
       DELETE_DEVICE_ID_FILE=false
       shift 1
       ;;            
+    --dry-run)
+      DRY_RUN=true
+      OPT_DRY_RUN="--dry-run"
+      shift
+      ;;
     *)
       POSITIONAL+=("$1")
       shift
@@ -77,6 +85,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 set -- "${POSITIONAL[@]}"
+
+if $DRY_RUN; then
+  echo "--> DRY RUN mode for testing"
+fi
 
 DEFAULT_CO2_NAME="CO2_${1}"
 
@@ -109,8 +121,8 @@ if [[ -n $DEV_EUI ]]; then
     echo "Device EUI: ${DEV_EUI} not ok"
     exit
   fi 
-  echo "--> calling create_full_co2_temp_hum_device_with_dev_addr.sh ${DEFAULT_CO2_NAME} $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_EUI"
-  /home/pi/scripts/create_full_co2_temp_hum_device_with_dev_addr.sh ${DEFAULT_CO2_NAME} $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_EUI
+  echo "--> calling create_full_co2_temp_hum_device_with_dev_addr.sh ${DEFAULT_CO2_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_EUI"
+  /home/pi/scripts/create_full_co2_temp_hum_device_with_dev_addr.sh ${DEFAULT_CO2_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_EUI
 else
   if [[ -n $DEV_FULL_ADDR ]]; then
     if [[ ${#DEV_FULL_ADDR} -eq 8 ]]; then
@@ -140,11 +152,11 @@ else
   fi  
   
   if [[ -n $DEV_FULL_ADDR ]]; then
-    echo "--> calling create_full_co2_temp_hum_device_with_dev_addr.sh ${DEFAULT_CO2_NAME} $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY"
-    /home/pi/scripts/create_full_co2_temp_hum_device_with_dev_addr.sh ${DEFAULT_CO2_NAME} $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY
+    echo "--> calling create_full_co2_temp_hum_device_with_dev_addr.sh ${DEFAULT_CO2_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY"
+    /home/pi/scripts/create_full_co2_temp_hum_device_with_dev_addr.sh ${DEFAULT_CO2_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY
   else
-    echo "--> calling create_full_co2_temp_hum_device_with_dev_addr.sh ${DEFAULT_CO2_NAME} $DEV_ADDR $OPT_DEV_ID $OPT_NO_INIT"
-    /home/pi/scripts/create_full_co2_temp_hum_device_with_dev_addr.sh ${DEFAULT_CO2_NAME} $DEV_ADDR $OPT_DEV_ID $OPT_NO_INIT
+    echo "--> calling create_full_co2_temp_hum_device_with_dev_addr.sh ${DEFAULT_CO2_NAME} $DEV_ADDR $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT"
+    /home/pi/scripts/create_full_co2_temp_hum_device_with_dev_addr.sh ${DEFAULT_CO2_NAME} $DEV_ADDR $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT
   fi
 fi
 
@@ -153,13 +165,27 @@ echo "--> created device is $DEVICE"
 
 #add the soil temperature sensor
 echo "--> calling create_only_temperature_sensor.sh $DEVICE"
-/home/pi/scripts/create_only_temperature_sensor.sh $DEVICE
+if $DRY_RUN; then
+  echo "--> DRY RUN: /home/pi/scripts/create_only_temperature_sensor.sh $DEVICE"
+else
+  /home/pi/scripts/create_only_temperature_sensor.sh $DEVICE
+fi
 
 #add the voltage monitor sensor
 echo "--> calling create_only_voltage_monitor_sensor.sh $DEVICE"
-/home/pi/scripts/create_only_voltage_monitor_sensor.sh $DEVICE
+if $DRY_RUN; then
+  echo "--> DRY RUN: /home/pi/scripts/create_only_voltage_monitor_sensor.sh $DEVICE"
+else
+  /home/pi/scripts/create_only_voltage_monitor_sensor.sh $DEVICE
+fi
 
 if $INIT_VALUE; then
+
+if $DRY_RUN; then
+echo "--> DRY RUN: pushing initial values for device "
+else
+echo "--> Get token"
+TOK=`curl -X POST "http://localhost/auth/token" -H  "accept: application/json" -H  "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"loragateway\"}" | tr -d '\"'`
 
 DATE=`date +"%Y-%m-%dT%H:%M:%S.%3N%:z"`
 
@@ -169,6 +195,19 @@ curl -X POST "http://localhost/devices/${DEVICE}/sensors/temperatureSensor_5/val
 echo "--> Add value -1"
 curl -X POST "http://localhost/devices/${DEVICE}/sensors/analogInput_6/value" -H "accept: application/json" -H "Authorization: Bearer $TOK" -H  "Content-Type: application/json" -d "{\"value\":-1, \"time\":\"$DATE\"}"
 
+fi
+fi
+
+if $DELETE_DEVICE_ID_FILE; then
+
+#remove LAST_CREATED_DEVICE.txt
+rm /home/pi/scripts/LAST_CREATED_DEVICE.txt
+
+fi
+
+if $DRY_RUN; then
+echo "--> DRY RUN: skip HA configuration"
+exit
 fi
 
 ### HA begin ###
@@ -205,10 +244,3 @@ echo "Done. Still need to restart Home Assistant and refresh your dashboard"
 #echo "     > tail -n 100 ${HA_HOME}/my_default_view.yaml"
 
 ### HA end ###
-
-if $DELETE_DEVICE_ID_FILE; then
-
-#remove LAST_CREATED_DEVICE.txt
-rm /home/pi/scripts/LAST_CREATED_DEVICE.txt
-
-fi

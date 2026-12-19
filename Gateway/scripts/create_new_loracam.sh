@@ -2,6 +2,39 @@
 
 # Ex: create_new_loracam.sh 2DAA 2EAA
 # 2DAA is for the LoRaCAM device and 2EAA is for the stats virtual device
+# you can add a parameter to only test the parameter handling, nothing is created
+# Ex: create_new_loracam.sh 2DAA 2EAA --dry-run
+
+DRY_RUN=false
+OPT_DRY_RUN=""
+
+DELETE_DEVICE_ID_FILE=true
+
+POSITIONAL=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --no-delete)
+      DELETE_DEVICE_ID_FILE=false
+      shift 1
+      ;;  
+    --dry-run)
+      DRY_RUN=true
+      OPT_DRY_RUN="--dry-run"
+      shift
+      ;;
+    *)
+      POSITIONAL+=("$1")
+      shift
+      ;;
+  esac
+done
+
+set -- "${POSITIONAL[@]}"
+
+if $DRY_RUN; then
+  echo "--> DRY RUN mode for testing"
+fi
 
 DEFAULT_LORACAM_STATS_NAME="LoRaCAM_AI_STATS"
 DEFAULT_LORACAM_DEV_NAME="LoRaCAM_AI_DEV"
@@ -9,17 +42,45 @@ DEFAULT_LORACAM_YAML_FILE=${DEFAULT_LORACAM_STATS_NAME,,}_${2,,}.yaml
 
 #create LoRaCAM_AI_DEV_2DAA device with address 26012DAA
 echo "--> calling create_loracam-ai-device.sh ${DEFAULT_LORACAM_DEV_NAME} $1"
-/home/pi/scripts/loracam-ai/create_loracam-ai-device.sh ${DEFAULT_LORACAM_DEV_NAME} $1
+if $DRY_RUN; then
+  echo "--> DRY RUN: /home/pi/scripts/loracam-ai/create_loracam-ai-device.sh ${DEFAULT_LORACAM_DEV_NAME} $1"
+else
+  /home/pi/scripts/loracam-ai/create_loracam-ai-device.sh ${DEFAULT_LORACAM_DEV_NAME} $1
+fi
 
-DEVICE=`cat /home/pi/scripts/LAST_CREATED_DEVICE.txt`
+if $DRY_RUN; then
+  DEVICE="64425c0068f31909357de7c8"
+else
+  DEVICE=`cat /home/pi/scripts/LAST_CREATED_DEVICE.txt`
+fi
 echo "--> created device is $DEVICE"
 
 #create LoRaCAM_AI_STATS_2EAA device with address 26012EAA, linked to LoRaCAM_AI_DEV_2DAA
 echo "--> calling create_loracam-ai-stats.sh ${DEFAULT_LORACAM_STATS_NAME} $1 $2" 
-/home/pi/scripts/loracam-ai/create_loracam-ai-stats.sh ${DEFAULT_LORACAM_STATS_NAME} $1 $2
+if $DRY_RUN; then
+  echo "--> DRY RUN: /home/pi/scripts/loracam-ai/create_loracam-ai-stats.sh ${DEFAULT_LORACAM_STATS_NAME} $1 $2"
+else
+  /home/pi/scripts/loracam-ai/create_loracam-ai-stats.sh ${DEFAULT_LORACAM_STATS_NAME} $1 $2
+fi
 
-DEVICE=`cat /home/pi/scripts/LAST_CREATED_DEVICE.txt`
+if $DRY_RUN; then
+  DEVICE="64425c0068f31909357de7c8"
+else
+  DEVICE=`cat /home/pi/scripts/LAST_CREATED_DEVICE.txt`
+fi
 echo "--> created device is $DEVICE"
+
+if $DELETE_DEVICE_ID_FILE; then
+
+#remove LAST_CREATED_DEVICE.txt
+rm /home/pi/scripts/LAST_CREATED_DEVICE.txt
+
+fi
+
+if $DRY_RUN; then
+echo "--> DRY RUN: skip HA configuration"
+exit
+fi
 
 ### HA begin ###
 
@@ -61,5 +122,3 @@ echo "Done. Still need to restart Home Assistant and refresh your dashboard"
 
 ### HA end ###
 
-#remove LAST_CREATED_DEVICE.txt
-rm /home/pi/scripts/LAST_CREATED_DEVICE.txt

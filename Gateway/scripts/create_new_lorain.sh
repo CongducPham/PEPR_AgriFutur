@@ -24,6 +24,9 @@
 # you can add a parameter to not delete the LAST_CREATED_DEVICE.txt file
 # Ex: create_new_lorain.sh 1 --dev-eui AC1F09FFFE12DA3F --no-delete
 
+DRY_RUN=false
+OPT_DRY_RUN=""
+
 OPT_DEV_ID=""
 OPT_NO_INIT=""
 INIT_VALUE=false
@@ -76,6 +79,11 @@ while [[ $# -gt 0 ]]; do
       DELETE_DEVICE_ID_FILE=false
       shift 1
       ;;
+    --dry-run)
+      DRY_RUN=true
+      OPT_DRY_RUN="--dry-run"
+      shift
+      ;;
     *)
       POSITIONAL+=("$1")
       shift
@@ -84,6 +92,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 set -- "${POSITIONAL[@]}"
+
+if $DRY_RUN; then
+  echo "--> DRY RUN mode for testing"
+fi
  
   
 DEFAULT_LORAIN_NAME="LORAIN_${1}"
@@ -118,7 +130,11 @@ if [[ -n $DEV_EUI ]]; then
     exit
   fi 
   echo "--> calling create_lorain_device.sh ${DEFAULT_LORAIN_NAME} $OPT_DEV_EUI $OPT_DEV_ID $OPT_NO_INIT"
-  /home/pi/scripts/lorain-aquascope/create_lorain-device.sh ${DEFAULT_LORAIN_NAME} $OPT_DEV_EUI $OPT_DEV_ID $OPT_NO_INIT
+  if $DRY_RUN; then
+    echo "--> DRY RUN: /home/pi/scripts/lorain-aquascope/create_lorain-device.sh ${DEFAULT_LORAIN_NAME} $OPT_DEV_EUI $OPT_DEV_ID $OPT_NO_INIT"
+  else
+    /home/pi/scripts/lorain-aquascope/create_lorain-device.sh ${DEFAULT_LORAIN_NAME} $OPT_DEV_EUI $OPT_DEV_ID $OPT_NO_INIT
+  fi
 else
   if [[ -n $DEV_FULL_ADDR ]]; then
     if [[ ${#DEV_FULL_ADDR} -eq 8 ]]; then
@@ -148,11 +164,31 @@ else
   fi  
   
   echo "--> calling create_lorain_device.sh ${DEFAULT_LORAIN_NAME} $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY $OPT_DEV_ID $OPT_NO_INIT"
-  /home/pi/scripts/lorain-aquascope/create_lorain-device.sh ${DEFAULT_LORAIN_NAME} $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY $OPT_DEV_ID $OPT_NO_INIT  
+  if $DRY_RUN; then
+    echo "--> DRY RUN: /home/pi/scripts/lorain-aquascope/create_lorain-device.sh ${DEFAULT_LORAIN_NAME} $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY $OPT_DEV_ID $OPT_NO_INIT"
+  else
+    /home/pi/scripts/lorain-aquascope/create_lorain-device.sh ${DEFAULT_LORAIN_NAME} $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY $OPT_DEV_ID $OPT_NO_INIT
+  fi
 fi
 
-DEVICE=`cat /home/pi/scripts/LAST_CREATED_DEVICE.txt`
+if $DRY_RUN; then
+  DEVICE="64425c0068f31909357de7c8"
+else
+  DEVICE=`cat /home/pi/scripts/LAST_CREATED_DEVICE.txt`
+fi
 echo "--> created device is $DEVICE"
+
+if $DELETE_DEVICE_ID_FILE; then
+
+#remove LAST_CREATED_DEVICE.txt
+rm /home/pi/scripts/LAST_CREATED_DEVICE.txt
+
+fi
+
+if $DRY_RUN; then
+echo "--> DRY RUN: skip HA configuration"
+exit
+fi
 
 ### HA begin ###
 
@@ -188,10 +224,3 @@ echo "Done. Still need to restart Home Assistant and refresh your dashboard"
 #echo "     > tail -n 100 ${HA_HOME}/my_default_view.yaml"
 
 ### HA end ###
-
-if $DELETE_DEVICE_ID_FILE; then
-
-#remove LAST_CREATED_DEVICE.txt
-rm /home/pi/scripts/LAST_CREATED_DEVICE.txt
-
-fi

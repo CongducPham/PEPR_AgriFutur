@@ -27,6 +27,8 @@ if [ $# -eq 0 ]
     exit
 fi
 
+DRY_RUN=false
+
 DEV_ID=""
 INIT_VALUE=true
 
@@ -63,6 +65,10 @@ while [[ $# -gt 0 ]]; do
       DEV_EUI=$2
       shift 2
       ;;
+    --dry-run)
+      DRY_RUN=true
+      shift
+      ;;
     *)
       POSITIONAL+=("$1")
       shift
@@ -71,6 +77,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 set -- "${POSITIONAL[@]}"
+
+if $DRY_RUN; then
+  echo "--> DRY RUN mode for testing"
+fi
 
 DEV_NAME="$1"
 echo "Device name: $DEV_NAME"
@@ -146,6 +156,10 @@ DATE=`date +"%Y-%m-%dT%H:%M:%S.%3N%:z"`
 
 echo "--> Use date of $DATE"
 
+if $DRY_RUN; then
+DEVICE="64425c0068f31909357de7c8"
+echo "--> DRY RUN: Creating device $DEVICE"
+else
 DEVICE=`curl -X POST "http://localhost/devices" -H "accept: application/json" -H "Authorization: Bearer $TOK" -H  "Content-Type: application/json" -d "{
   \"actuators\":[],
   ${DEV_ID_JSON}
@@ -172,6 +186,7 @@ DEVICE=`curl -X POST "http://localhost/devices" -H "accept: application/json" -H
     \"time\":\"$DATE\",
     \"unit\":\"\"
   }]}" | tr -d '\"'`
+fi
 
 echo $DEVICE > /home/pi/scripts/LAST_CREATED_DEVICE.txt
 echo "device $DEVICE"
@@ -185,7 +200,11 @@ if [[ -n $DEV_EUI ]]; then
   echo "Configure for OTAA"
   echo "devEUI: ${DEV_EUI}"
   echo "profile: Other"
+  if $DRY_RUN; then
+  echo "--> DRY RUN: setting LoRaWAN for OTAA"
+  else
   curl -X POST "http://localhost/devices/${DEVICE}/meta" -H "accept: application/json" -H "Authorization: Bearer $TOK" -H  "Content-Type: application/json" -d  "{\"codec\":\"application/x-xlpp\",\"lorawan\":{\"devEUI\":\"${DEV_EUI}\",\"profile\":\"Other\"}}"
+  fi
 else
   echo "Configure for ABP"
   echo "devAddr: ${DEV_FULL_ADDR}"
@@ -193,12 +212,21 @@ else
   echo "appSKey: ${APPSKEY}"
   echo "nwkSEncKey: ${NWKSKEY}"
   echo "profile: WaziDev"
+  if $DRY_RUN; then
+  echo "--> DRY RUN: setting LoRaWAN for ABP"
+  else
   curl -X POST "http://localhost/devices/${DEVICE}/meta" -H "accept: application/json" -H "Authorization: Bearer $TOK" -H  "Content-Type: application/json" -d  "{\"codec\":\"application/x-xlpp\",\"lorawan\":{\"appSKey\":\"${APPSKEY}\",\"devAddr\":\"${DEV_FULL_ADDR}\",\"devEUI\":\"AA555A00${DEV_FULL_ADDR}\",\"nwkSEncKey\":\"${NWKSKEY}\",\"profile\":\"WaziDev\"}}"
+  fi
 fi
 
 if $INIT_VALUE; then
 
+if $DRY_RUN; then
+echo "--> DRY RUN: pushing initial values for device "
+else
+
 echo "--> Add value -99"
 curl -X POST "http://localhost/devices/${DEVICE}/sensors/temperatureSensor_5/value" -H "accept: application/json" -H "Authorization: Bearer $TOK" -H  "Content-Type: application/json" -d "{\"value\":-99, \"time\":\"$DATE\"}"
 
+fi
 fi

@@ -29,7 +29,6 @@ if [ $# -eq 0 ]
     exit
 fi
 
-# DRY RUN option only for this script to test the various parameter handling before replication in other scripts
 DRY_RUN=false
 
 DEV_ID=""

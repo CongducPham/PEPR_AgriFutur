@@ -187,6 +187,9 @@ if $INIT_VALUE; then
 if $DRY_RUN; then
 echo "--> DRY RUN: pushing initial values for device "
 else
+echo "--> Get token"
+TOK=`curl -X POST "http://localhost/auth/token" -H  "accept: application/json" -H  "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"loragateway\"}" | tr -d '\"'`
+
 DATE=`date +"%Y-%m-%dT%H:%M:%S.%3N%:z"`
 
 echo "--> Add value -99"
