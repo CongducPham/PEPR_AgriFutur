@@ -211,7 +211,8 @@ unsigned int idlePeriodInSec = 0;
 ///////////////////////////////////////////////////////////////////
 
 ///////////////////////////////////////////////////////////////////
-// SUMMARY OF LPP CHANNELS USED BY THE DEVICE    // ch0:  soil humidity for capacitive
+// SUMMARY OF LPP CHANNELS USED BY THE DEVICE
+    // ch0:  soil humidity for capacitive
     // ch0:  for centibar from first watermark
     // ch0:  HydraScout soil humidity, segment 0 (first)
     // ch1:  for raw resistance value from first watermark

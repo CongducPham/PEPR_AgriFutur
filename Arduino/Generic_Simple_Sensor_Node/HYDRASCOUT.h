@@ -16,7 +16,15 @@
 
 #define SDI12_DATA_PIN 8
 #define HYDRASCOUT_SENSOR_ADDRESS '0'
-// only support HydraScout with 4 segments
+// only support HydraScout with 4 segments, if more segments are needed,
+// it is necessary to reserve more LPP channels and adapt
+//    - Gateway/scripts/create_new_hydrascout.sh
+//    - Gateway/scripts/create_full_hydrascout_device_with_dev_addr.sh
+//    - Gateway/scripts/backup_everything.sh
+//    - Gateway/scripts/restore_everything.sh
+//    - Gateway/homeassistant/conf_block_*hydrascout.yaml
+//    - Gateway/homeassistant/view_block_*hydrascout.yaml
+//
 #define HYDRASCOUT_MAX_SENSOR_SEGMENTS 4
 
 class HYDRASCOUT : public Sensor 
