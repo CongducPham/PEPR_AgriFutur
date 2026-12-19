@@ -2,22 +2,30 @@
 
 # this script pushes hard-coded values for selected sensors of selected devices
 # we use this script manly to build a demo for taking pictures/screenshots
-# you can edit this script to add new device types
+# you can edit this script to add new device types as the script is not exhaustive
 #
 # Here are the list of logical sensor name (for the Wazigate gateway) that are used:
 #
 # temperatureSensor_0: soil humidity for capacitive
 # temperatureSensor_0: for centibar from first watermark
+# temperatureSensor_0: HydraScout soil humidity, segment 0 (first)
 # temperatureSensor_1: for raw resistance value from first watermark
 # temperatureSensor_2: for centibar from second watermark
+# temperatureSensor_2: HydraScout soil humidity, segment 1 (second)
 # temperatureSensor_3: for raw resistance value from second watermark
 # temperatureSensor_5: first soil temperature, 1st DS18B20
+# temperatureSensor_5: HydraScout soil temperature, segment 0 (first)
 # analogInput_6: battery voltage
 # temperatureSensor_7: ambiant air temperature (e.g. DHT/SHT or SCD30/SCD40)
 # temperatureSensor_8: ambiant air humidity (e.g. DHT/SHT or SCD30/SCD40)
 # temperatureSensor_9: CO2 (SCD30)
 # temperatureSensor_10: 2nd soil temperature, 2nd DS18B20
+# temperatureSensor_10: HydraScout soil temperature, segment 1 (second)
 # temperatureSensor_11: 3rd soil temperature, 3rd DS18B20
+# temperatureSensor_11: HydraScout soil temperature, segment 2 (third)
+# temperatureSensor_12: HydraScout soil temperature, segment 3 (fourth)
+# temperatureSensor_13: HydraScout soil humidity, segment 2 (third)
+# temperatureSensor_14: HydraScout soil humidity, segment 3 (fourth)
 # imagePkt: image packet for LoRaCAM-AI device
 # analogInput_10: #packets for last image for LoRaCAM-AI stat device
 # analogInput_11: #kbytes for last image for LoRaCAM-AI stat device
@@ -87,6 +95,21 @@ if should_process "CO2_1" "$@"; then
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogInput_6 4.38
   else
     echo "no CO2_1"
+  fi
+fi
+
+# 2HYDRASCOUT_1
+if should_process "2HYDRASCOUT_1" "$@"; then
+  DEV_ID=`./show_device_by_name.sh 2HYDRASCOUT_1 id | tr -d '\"'`
+  
+  if [[ -n "$DEV_ID" ]]; then
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_0 15.0
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_2 16.0
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_5 20.6
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_10 21.4    
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogInput_6 2.98
+  else
+    echo "no 2HYDRASCOUT_1"
   fi
 fi
 
