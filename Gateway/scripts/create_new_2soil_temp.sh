@@ -123,8 +123,8 @@ if [[ -n $DEV_EUI ]]; then
     echo "Device EUI: ${DEV_EUI} not ok"
     exit
   fi 
-  echo "--> calling create_full_soil_temperature_device_with_dev_addr ${DEFAULT_2SOIL_TEMP_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_EUI"
-  /home/pi/scripts/create_full_soil_temperature_device_with_dev_addr ${DEFAULT_2SOIL_TEMP_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_EUI
+  echo "--> calling create_full_soil_temperature_device_with_dev_addr.sh ${DEFAULT_2SOIL_TEMP_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_EUI"
+  /home/pi/scripts/create_full_soil_temperature_device_with_dev_addr.sh ${DEFAULT_2SOIL_TEMP_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_EUI
 else
   if [[ -n $DEV_FULL_ADDR ]]; then
     if [[ ${#DEV_FULL_ADDR} -eq 8 ]]; then
@@ -154,10 +154,10 @@ else
   fi  
   
   if [[ -n $DEV_FULL_ADDR ]]; then
-    echo "--> calling create_full_soil_temperature_device_with_dev_addr ${DEFAULT_2SOIL_TEMP_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY"
-    /home/pi/scripts/create_full_soil_temperature_device_with_dev_addr ${DEFAULT_2SOIL_TEMP_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY
+    echo "--> calling create_full_soil_temperature_device_with_dev_addr.sh ${DEFAULT_2SOIL_TEMP_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY"
+    /home/pi/scripts/create_full_soil_temperature_device_with_dev_addr.sh ${DEFAULT_2SOIL_TEMP_NAME} $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY
   else
-    echo "--> calling create_full_soil_temperature_device_with_dev_addr ${DEFAULT_2SOIL_TEMP_NAME} $DEV_ADDR $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY"
+    echo "--> calling create_full_soil_temperature_device_with_dev_addr.sh ${DEFAULT_2SOIL_TEMP_NAME} $DEV_ADDR $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY"
     /home/pi/scripts/create_full_soil_temperature_device_with_dev_addr.sh ${DEFAULT_2SOIL_TEMP_NAME} $DEV_ADDR $OPT_DRY_RUN $OPT_DEV_ID $OPT_NO_INIT $OPT_DEV_FULL_ADDR $OPT_APPSKEY $OPT_NWKSKEY
   fi
 fi

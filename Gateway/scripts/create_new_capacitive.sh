@@ -200,6 +200,14 @@ curl -X POST "http://localhost/devices/${DEVICE}/sensors/analogInput_6/value" -H
 fi
 fi
 
+
+if $DELETE_DEVICE_ID_FILE; then
+
+#remove LAST_CREATED_DEVICE.txt
+rm /home/pi/scripts/LAST_CREATED_DEVICE.txt
+
+fi
+
 if $DRY_RUN; then
 echo "--> DRY RUN: skip HA configuration"
 exit
@@ -266,9 +274,3 @@ rm -rf intel_irris_devices.json intel_irris_sensors_configurations.json
 
 ### IIWA end ###
 
-if $DELETE_DEVICE_ID_FILE; then
-
-#remove LAST_CREATED_DEVICE.txt
-rm /home/pi/scripts/LAST_CREATED_DEVICE.txt
-
-fi
