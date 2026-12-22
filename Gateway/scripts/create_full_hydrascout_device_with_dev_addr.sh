@@ -270,7 +270,16 @@ fi
 
 if $INIT_VALUE; then
 
-for ch in ${HUM_CHANNELS[@]} ${TEMP_CHANNELS[@]}; do
+for ch in ${HUM_CHANNELS[@]}; do
+  if $DRY_RUN; then
+  echo "--> DRY RUN: Add value -1 to temperatureSensor_${ch}"
+  else
+  echo "--> Add value -1 to temperatureSensor_${ch}"
+  curl -X POST "http://localhost/devices/${DEVICE}/sensors/temperatureSensor_${ch}/value" -H "accept: application/json" -H "Authorization: Bearer $TOK" -H  "Content-Type: application/json" -d "{\"value\":-1, \"time\":\"$DATE\"}"
+  fi
+done
+
+for ch in ${TEMP_CHANNELS[@]}; do
   if $DRY_RUN; then
   echo "--> DRY RUN: Add value -99 to temperatureSensor_${ch}"
   else

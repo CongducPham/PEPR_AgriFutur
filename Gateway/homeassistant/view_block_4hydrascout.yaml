@@ -37,13 +37,33 @@
             cards:
               - type: picture
                 image: /local/sensors/hydrascout.png
-              - type: history-graph
-                title: Soil humidity
-                entities:
-                  - entity: sensor.xxname_soil_humidity_segment_1
-                  - entity: sensor.xxname_soil_humidity_segment_2
-                  - entity: sensor.xxname_soil_humidity_segment_3
-                  - entity: sensor.xxname_soil_humidity_segment_4
+              - type: gauge
+                entity: sensor.xxname_soil_humidity_segment_1
+                needle: true
+                min: -1
+                max: 100
+                segments:
+                  - from: -1
+                    color: '#000000'
+                  - from: 12
+                    color: '#d1000f'
+                  - from: 18
+                    color: '#fb2041'
+                  - from: 22
+                    color: '#fdc009'
+                  - from: 25
+                    color: '#9ac97b'
+                  - from: 29
+                    color: '#15a43e'
+                  - from: 35
+                    color: '#139feb'                
+          - type: history-graph
+            title: Soil humidity
+            entities:
+              - entity: sensor.xxname_soil_humidity_segment_1
+              - entity: sensor.xxname_soil_humidity_segment_2
+              - entity: sensor.xxname_soil_humidity_segment_3
+              - entity: sensor.xxname_soil_humidity_segment_4
           - type: history-graph
             title: Soil temperature
             entities:

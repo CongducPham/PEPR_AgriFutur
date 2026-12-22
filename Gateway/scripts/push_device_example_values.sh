@@ -103,11 +103,30 @@ if should_process "2HYDRASCOUT_1" "$@"; then
   DEV_ID=`./show_device_by_name.sh 2HYDRASCOUT_1 id | tr -d '\"'`
   
   if [[ -n "$DEV_ID" ]]; then
-    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_0 15.0
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_0 20.0
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_2 16.0
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_5 20.6
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_10 21.4    
-    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogInput_6 2.98
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogInput_6 3.01
+  else
+    echo "no 2HYDRASCOUT_1"
+  fi
+fi
+
+# 4HYDRASCOUT_2 
+if should_process "4HYDRASCOUT_2" "$@"; then
+  DEV_ID=`./show_device_by_name.sh 4HYDRASCOUT_2 id | tr -d '\"'`
+  
+  if [[ -n "$DEV_ID" ]]; then
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_0 20.0
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_2 16.0
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_13 16.0
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_14 15.0    
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_5 20.6
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_10 21.4
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_5 21.4
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_10 21.8        
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogInput_6 3.12
   else
     echo "no 2HYDRASCOUT_1"
   fi
@@ -119,7 +138,7 @@ if should_process "LoRaCAM_AI_DEV_2DAA" "$@"; then
   DEV_ID=`./show_device_by_name.sh LoRaCAM_AI_DEV_2DAA id | tr -d '\"'`
   
   if [[ -n "$DEV_ID" ]]; then
-		/home/pi/scripts/loracam-ai/push_loracam_example_image.sh $DEV_ID /home/pi/scripts/loracam-ai/tools/2026-12-12-16-10-58-palmtree-128x128-gray-pkt.txt
+    /home/pi/scripts/loracam-ai/push_loracam_example_image.sh $DEV_ID /home/pi/scripts/loracam-ai/tools/2026-12-12-16-10-58-palmtree-128x128-gray-pkt.txt
   else
     echo "no LoRaCAM_AI_DEV_2DAA"
   fi
@@ -145,7 +164,7 @@ if should_process "LoRaCAM_AI_DEV_2DAB" "$@"; then
   DEV_ID=`./show_device_by_name.sh LoRaCAM_AI_DEV_2DAB id | tr -d '\"'`
   
   if [[ -n "$DEV_ID" ]]; then
-		/home/pi/scripts/loracam-ai/push_loracam_example_image.sh $DEV_ID /home/pi/scripts/loracam-ai/tools/2026-12-07-14-50-02-esp32s3sense128x128-pkt.txt
+    /home/pi/scripts/loracam-ai/push_loracam_example_image.sh $DEV_ID /home/pi/scripts/loracam-ai/tools/2026-12-07-14-50-02-esp32s3sense128x128-pkt.txt
   else
     echo "no LoRaCAM_AI_DEV_2DAB"
   fi

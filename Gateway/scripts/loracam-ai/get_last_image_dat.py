@@ -151,6 +151,7 @@ if len(sys.argv) > 2:
 
     print("=========================================")
     
+    # check if the firsty byte can be an image prefix
     if last_value["value"][0].upper() == "F":
 
         if len(sys.argv) > 4 and sys.argv[4][0].upper()=='F':
@@ -170,7 +171,9 @@ if len(sys.argv) > 2:
         else:
             # CRAN_ENCODING packet
             # e.g. 'value': 'fc0014270000d7da81ceded83adfb2571df54633d965523f356f2e1c50b2ddf09d69ba881170869996c41e'    
-            image_type = "cran"           
+            image_type = "cran"
+            # pre-fill with CRAN_ENCODING header for the hexstring file
+            # see https://github.com/CongducPham/PEPR_AgriFutur/tree/main/Arduino_ESP32#encoding-a-bmp-image           
             last_image_raw = "0080 0080 00" + Q + " "
     
         print("Search for prefix", prefix)
