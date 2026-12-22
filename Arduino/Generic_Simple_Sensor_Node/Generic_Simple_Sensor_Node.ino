@@ -19,7 +19,7 @@
  *  along with the program.  If not, see <http://www.gnu.org/licenses/>.
  *
  *****************************************************************************
- * last update: Dec 17th, 2026
+ * last update: Dec 22nd, 2026
  *
  * NEW: Support for SDI-12 sensor (here HSTI HydraScout), can be replicated for other SDI-12 sensors
  * Feb. 7th, 2025 --> remove unused options in the code, focus on INTEL-IRRIS PCB/PCBA v4.1 & v5 and WaziSense v2 platforms
@@ -79,64 +79,7 @@ TXOnlySerial debug_serial(2);
 #define BOOT_START_MSG "\nGeneric Simple Sensor Node – Dec. 17th, 2026\n"
 
 ////////////////////////////////////////////////////////////////////
-// SENSOR CONFIGURATION PART                                      //
-////////////////////////////////////////////////////////////////////
-
-////////////////////////////////////////////////////////////////////
-// UNCOMMENT to have a soil humidity capacitive sensor (SEN0308 or other type of capacitive)
-// MUST BE COMMENTED for other types of sensor
-#define WITH_CAPACITIVE
-// UNCOMMENT to use SEN0308 capacitive calibration for low voltage
-#define SEN0308_CALIBRATION_LOW_VOLTAGE
-// uncomment to send millivolt with SEN0308 capacitive
-//#define SEN0308_TRANSMIT_MILLIVOLT
-////////////////////////////////////////////////////////////////////
-// UNCOMMENT to have a soil tensiometer watermark sensor
-//#define WITH_WATERMARK
-// only for watermark sensors, not relevant for capacitive sensors
-// if a soil temperature sensor is wired, the real soil temperature can be used
-#define WM_REF_TEMPERATURE 28.0
-// uncomment to force the watermark to have default device address for WaziGate
-//#define WM_AS_PRIMARY_SENSOR
-// UNCOMMENT to have 2 tensiometer watermark sensor on the same device
-//#define TWO_WATERMARK
-////////////////////////////////////////////////////////////////////
-// UNCOMMENT to have 1 soil temperature sensor ST using a one-wire DS18B20 sensor
-// also needed for TWO_SOIL_TEMP_SENSOR and THREE_SOIL_TEMP_SENSOR
-//#define SOIL_TEMP_SENSOR
-// only for watermark sensors, not relevant for capacitive sensors
-#define LINK_SOIL_TEMP_TO_CENTIBAR
-////////////////////////////////////////////////////////////////////
-// UNCOMMENT to have an additional decagon EC-5 sensor, ONLY ON IRD_PCB
-//#define SOIL_EC5_SENSOR
-////////////////////////////////////////////////////////////////////
-// UNCOMMENT to have an SCD30 CO2 sensor, ONLY ON IRD_PCB
-//#define CO2_SCD30_SENSOR
-// UNCOMMENT to have an SCD40 CO2 sensor, ONLY ON IRD_PCB
-// SCD40 is more compact and has lower cost but is a little bit less accurate than SCD30
-//#define CO2_SCD40_SENSOR
-////////////////////////////////////////////////////////////////////
-// UNCOMMENT to have an ambiant air temp/hum sensor, then select which sensor model below
-//#define AIR_TEMP_HUM_SENSOR
-////////////////////////////////////////////////////////////////////
-// UNCOMMENT to have an ambiant air temperature DHT22/AM2305 sensor, ONLY ON IRD_PCB
-// DHT22 has lower cost but is less reliable than SHT30
-//#define DHT22_AM2305_TEMP_SENSOR
-// UNCOMMENT to have an ambiant air humidity DHT22/AM2305 sensor, ONLY ON IRD_PCB
-//#define DHT22_AM2305_HUM_SENSOR
-////////////////////////////////////////////////////////////////////
-// UNCOMMENT to have an ambiant air temperature SHT sensor, ONLY ON IRD_PCB
-//#define SHT_TEMP_SENSOR
-// UNCOMMENT to have an ambiant air humidity SHT sensor, ONLY ON IRD_PCB
-//#define SHT_HUM_SENSOR
-////////////////////////////////////////////////////////////////////
-// UNCOMMENT to have a customized 2 soil temperature device, ONLY ON IRD_PCB
-//#define TWO_SOIL_TEMP_SENSOR
-// UNCOMMENT to have a customized 3 soil temperature device, ONLY ON IRD_PCB
-//#define THREE_SOIL_TEMP_SENSOR
-////////////////////////////////////////////////////////////////////
-// UNCOMMENT to have a HydraScout soil sensor from HSTI
-//#define HYDRASCOUT_SENSOR
+// SENSOR CONFIGURATION PART --> EDIT BoardSettings.h             //
 ////////////////////////////////////////////////////////////////////
 
 // uncomment to use LPP format to send to WAZIGATE for instance
@@ -144,7 +87,7 @@ TXOnlySerial debug_serial(2);
 #ifdef TO_WAZIGATE
 #define LORAWAN
 #define USE_XLPP
-// #define USE_LPP
+//#define USE_LPP
 #endif
 
 ///////////////////////////////////////////////////////////////////

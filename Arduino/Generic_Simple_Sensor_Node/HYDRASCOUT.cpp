@@ -8,6 +8,7 @@
 */
 
 #include "BoardSettings.h"
+#ifdef HYDRASCOUT_SENSOR
 #include "HYDRASCOUT.h"
 #include <math.h>
 #include <stdlib.h>
@@ -391,3 +392,4 @@ double HYDRASCOUT::get_soil_humidity(uint8_t i) {
   if (i >= HYDRASCOUT_MAX_SENSOR_SEGMENTS) return NAN;
   return((double)HYDRASCOUT_soil_humidity[i]);
 }
+#endif

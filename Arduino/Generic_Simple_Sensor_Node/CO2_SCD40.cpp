@@ -5,6 +5,7 @@
 */
 
 #include "BoardSettings.h"
+#ifdef CO2_SCD40_SENSOR
 #include "CO2_SCD40.h"
 
 #define SCD40_TEMP_OFFSET     0
@@ -139,3 +140,4 @@ double CO2_SCD40::get_temperature() {
 double CO2_SCD40::get_humidity() {
   return((double)SCD40_humidity);
 }
+#endif

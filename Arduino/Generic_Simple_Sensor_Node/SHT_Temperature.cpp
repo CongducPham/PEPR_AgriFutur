@@ -6,6 +6,7 @@
 */
 
 #include "BoardSettings.h"
+#if defined SHT_TEMP_SENSOR || defined SHT_HUM_SENSOR
 #include "SHT_Temperature.h"
 
 SHT_Temperature::SHT_Temperature(char* nomenclature, bool is_analog, bool is_connected, bool is_low_power, uint8_t pin_read, uint8_t pin_power, uint8_t pin_trigger):Sensor(nomenclature,is_analog, is_connected, is_low_power, pin_read, pin_power, pin_trigger){
@@ -88,3 +89,4 @@ double SHT_Temperature::get_value(){
   update_data();
   return get_data();
 }
+#endif

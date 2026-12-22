@@ -5,6 +5,7 @@
 */
 
 #include "BoardSettings.h"
+#ifdef SOIL_TEMP_SENSOR
 #include "DS18B20.h"
 
 DS18B20::DS18B20(const char* nomenclature, bool is_analog, bool is_connected, bool is_low_power, int pin_read, int pin_power):Sensor(nomenclature, is_analog, is_connected, is_low_power, pin_read, pin_power){
@@ -85,3 +86,4 @@ double DS18B20::get_value()
   update_data();
   return get_data();
 }
+#endif

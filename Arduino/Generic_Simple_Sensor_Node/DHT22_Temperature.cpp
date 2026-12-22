@@ -7,6 +7,7 @@
 */
 
 #include "BoardSettings.h"
+#if defined DHT22_AM2305_TEMP_SENSOR || defined DHT22_AM2305_HUM_SENSOR
 #include "DHT22_Temperature.h"
 
 DHT22_Temperature::DHT22_Temperature(char* nomenclature, bool is_analog, bool is_connected, bool is_low_power, uint8_t pin_read, uint8_t pin_power):Sensor(nomenclature,is_analog, is_connected, is_low_power, pin_read, pin_power){
@@ -97,3 +98,4 @@ double DHT22_Temperature::get_value()
     
   return get_data();
 }
+#endif

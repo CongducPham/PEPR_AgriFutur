@@ -4,6 +4,7 @@
 */
 
 #include "BoardSettings.h"
+#ifdef CO2_SCD30_SENSOR
 #include "CO2_SCD30.h"
 
 // TODO
@@ -152,3 +153,4 @@ double CO2_SCD30::get_temperature() {
 double CO2_SCD30::get_humidity() {
   return((double)SCD30_humidity);
 }
+#endif

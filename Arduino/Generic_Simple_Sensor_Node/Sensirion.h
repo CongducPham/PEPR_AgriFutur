@@ -10,12 +10,10 @@
 /*    See README.txt file for details                                         */
 /* ========================================================================== */
 
-
 #ifndef Sensirion_h
 #define Sensirion_h
 
 #include <stdint.h>
-
 
 // Clock pulse timing macros
 // Lengthening these may assist communication over long wires
