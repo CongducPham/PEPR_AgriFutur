@@ -51,12 +51,12 @@ echo "--> calling create_new_tensiometer.sh 1 B1"
 echo "--> calling create_new_co2_temp_hum.sh 1 E1"
 #create tensiometer CO2_1 device with address 26011DE1
 #including integration into HA dashboard
-./create_new_new_co2_temp_hum.sh 1 E1
+./create_new_co2_temp_hum.sh 1 E1
 
 echo "--> calling create_new_2tensiometer.sh 2 B2"
 #create tensiometer 2TENSIOMETER_2 device with address 26011DB2
 #including integration into HA dashboard
-./create_new_new_2tensiometer.sh 2 B2
+./create_new_2tensiometer.sh 2 B2
 
 echo "--> calling create_new_2soil_temp.sh 1 D1"
 #create new 2 soil temperature 2SOIL_TEMP_1 device with address 26011DD1
@@ -112,7 +112,7 @@ echo "--> calling create_new_3soil_temp.sh 4 D4"
 echo "--> calling create_new_2tensiometer.sh 4 B4"
 #create tensiometer 2TENSIOMETER_4 device with address 26011DB4
 #including integration into HA dashboard
-./create_new_new_2tensiometer.sh 4 B4
+./create_new_2tensiometer.sh 4 B4
 
 echo "--> calling create_new_air_temp_hum.sh 2 C2"
 #create new 3 soil temperature AIR_TEMP_HUM_2 device with address 26011DC2
@@ -122,7 +122,7 @@ echo "--> calling create_new_air_temp_hum.sh 2 C2"
 echo "--> calling create_new_co2_temp_hum.sh 2 E2"
 #create tensiometer CO2_2 device with address 26011DE2
 #including integration into HA dashboard
-./create_new_new_co2_temp_hum.sh 2 E2
+./create_new_co2_temp_hum.sh 2 E2
 
 echo "--> calling create_new_tensiometer.sh 5 B5"
 #create tensiometer TENSIOMETER_5 device with address 26011DB5

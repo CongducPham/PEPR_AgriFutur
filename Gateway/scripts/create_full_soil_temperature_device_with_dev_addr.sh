@@ -1,232 +1,48 @@
 #!/bin/bash
 
-# Ex: create_full_soil_temperature_sensor_with_dev_addr.sh 2SOIL_TEMP_1 D1
+# Ex: create_full_soil_temperature_device_with_dev_addr.sh 2SOIL_TEMP_1 D1
 # this script creates a soil temperature sensor with 2SOIL_TEMP_1 and dev addr 26011Dyy
 # for soil temperature, it is recommended to use D1, D2, D3,... for yy
 
 # you can add a parameter to indicate a specific device id to be assigned to the created device
-# Ex: create_full_soil_temperature_sensor_with_dev_addr.sh 2SOIL_TEMP_1 D1 --dev-id 64425c0068f31909357de7c8
+# Ex: create_full_soil_temperature_device_with_dev_addr.sh 2SOIL_TEMP_1 D1 --dev-id 64425c0068f31909357de7c8
 
 # you can add a parameter to indicate that initial values should not be inserted
-# Ex: create_full_soil_temperature_sensor_with_dev_addr.sh 2SOIL_TEMP_1 D1 --no-init
+# Ex: create_full_soil_temperature_device_with_dev_addr.sh 2SOIL_TEMP_1 D1 --no-init
 
 # you can add 3 parameters to indicate full dev addr, appSKey and nwkSKey for a customized device
-# Ex: create_full_soil_temperature_sensor_with_dev_addr.sh 2SOIL_TEMP_1 --no-init --dev-full-addr 260B4515 --appskey BEB72ECC54873DAB0AEE5478ADAB41B7 --nwkskey 262060AA21142DAF8D05902C54F34C58
+# Ex: create_full_soil_temperature_device_with_dev_addr.sh 2SOIL_TEMP_1 --no-init --dev-full-addr 260B4515 --appskey BEB72ECC54873DAB0AEE5478ADAB41B7 --nwkskey 262060AA21142DAF8D05902C54F34C58
 #
 # full addr is 32 bits (8 HEX digits), appSkey and nwkSKey are 128 bits (32 HEX digits)
 
 # or, you can use the --dev-eui parameter to indicate a device EUI, typically for OTAA devices
 # that will have the device address, appSKey and nwkSKey assigned by a Network Server (e.g. TTN or Chirpstack).
-# Ex: create_full_soil_temperature_sensor_with_dev_addr.sh 2SOIL_TEMP_1 --no-init --dev-eui AC1F09FFFE12DA3F
+# Ex: create_full_soil_temperature_device_with_dev_addr.sh 2SOIL_TEMP_1 --no-init --dev-eui AC1F09FFFE12DA3F
 
-if [ $# -eq 0 ]
-  then
-    echo "No arguments supplied"
-    echo "Need the device name index and the last byte of the device address"
-    echo "e.g. create_full_soil_temperature_sensor_with_dev_addr.sh SOIL_TEMP_1 D1"
-    exit
-fi
+# you can add a parameter to only test the parameter handling, nothing is created
+# Ex: create_full_soil_temperature_device_with_dev_addr.sh 2SOIL_TEMP_1 D1 --dry-run
 
-DRY_RUN=false
+SCRIPTS_DIR="/home/pi/scripts"
+. ${SCRIPTS_DIR}/common.sh || exit 1
 
-DEV_ID=""
-INIT_VALUE=true
-
-DEV_FULL_ADDR=""
-APPSKEY=""
-NWKSKEY=""
-DEV_EUI=""
-
-POSITIONAL=()
-
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --dev-id)
-      DEV_ID="$2"
-      shift 2
-      ;;
-    --no-init)
-      INIT_VALUE=false
-      shift 1
-      ;;
-    --dev-full-addr)
-      DEV_FULL_ADDR=$2
-      shift 2
-      ;;   
-    --appskey)
-      APPSKEY=$2
-      shift 2
-      ;;      
-    --nwkskey)
-      NWKSKEY=$2
-      shift 2
-      ;;
-    --dev-eui)
-      DEV_EUI=$2
-      shift 2
-      ;;
-    --dry-run)
-      DRY_RUN=true
-      shift
-      ;;
-    *)
-      POSITIONAL+=("$1")
-      shift
-      ;;
-  esac
-done
-
-set -- "${POSITIONAL[@]}"
-
-if $DRY_RUN; then
-  echo "--> DRY RUN mode for testing"
-fi
-
-DEV_NAME="$1"
-echo "Device name: $DEV_NAME"
+parse_options "$@"
+check_dev_name "create_full_soil_temperature_device_with_dev_addr.sh 2SOIL_TEMP_1 D1"
+check_lorawan_parameters "${POSITIONAL[1]}"
 
 # if $DEV_NAME starts with "2", e.g. 2SOIL_TEMP, then device type is 2soil_temp
 # if $DEV_NAME starts with "3", e.g. 3SOIL_TEMP, then device type is 3soil_temp
+if [[ "$DEV_NAME" != [23]* ]]; then
+  die "the device name must start with 2 or 3, e.g. 2SOIL_TEMP_1 (got: '$DEV_NAME')"
+fi
 DEV_TYPE="${DEV_NAME:0:1}soil_temp"
 
-echo "Optional device id: $DEV_ID"
-echo "Optional init value: $INIT_VALUE"
-echo "Optional appSKey: $APPSKEY"
-echo "Optional nwkSKey: $NWKSKEY"
-echo "Optional device EUI: $DEV_EUI"
+#only probe 1 is created here, the other ones are added by create_new_soil_temp.sh
+SENSOR_5=`sensor_json 5 "degree Celsius" DS18B20 $DEV_TYPE "Soil Temperature Sensor 1"`
 
-if [[ -n $DEV_FULL_ADDR ]]; then
-  if [[ ${#DEV_FULL_ADDR} -ne 8 ]]; then
-    echo "Device addr: ${DEV_FULL_ADDR} not ok"
-    exit    
-  fi
-else
-  DEV_ADDR=$2
-  DEV_FULL_ADDR="26011D${DEV_ADDR}"
-fi  
-
-if [[ -n $DEV_EUI ]]; then
-  if [[ ${#DEV_EUI} -ne 16 ]]; then
-    echo "Device EUI: ${DEV_EUI} not ok"
-    exit
-  fi
-  echo "Device EUI: ${DEV_EUI} ok"
-else
-  #if there is no device EUI then we show the device address
-  echo "Device addr: ${DEV_FULL_ADDR} ok"
-fi
-
-if [[ -n $APPSKEY ]]; then
-  if [[ ${#APPSKEY} -eq 32 ]]; then
-    echo "appSKey: ${APPSKEY} ok"
-  else
-    echo "appSKey: ${APPSKEY} not ok"
-    exit    
-  fi   
-else
-  #default appSKey matching the one in the Arduino code
-  APPSKEY="23158D3BBC31E6AF670D195B5AED5525"     
-fi  
-
-if [[ -n $NWKSKEY ]]; then
-  if [[ ${#NWKSKEY} -eq 32 ]]; then
-    echo "nwkSKey: ${NWKSKEY} ok"
-  else
-    echo "nwkSKey: ${NWKSKEY} not ok"
-    exit    
-  fi
-else
-  #default nwkSKey matching the one in the Arduino code
-  NWKSKEY="23158D3BBC31E6AF670D195B5AED5525"      
-fi   
-
-if [[ -n "$DEV_ID" ]]; then
-  echo "--> Create new soil temperature device with specific device id $DEV_ID"
-  DEV_ID_JSON="\"id\":\"${DEV_ID}\","
-else
-  echo "--> Create new soil temperature device"
-  DEV_ID_JSON=""
-fi
-
-echo "--> Get token"
-TOK=`curl -X POST "http://localhost/auth/token" -H  "accept: application/json" -H  "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"loragateway\"}" | tr -d '\"'`
-
-#DATE=`date +"%Y-%m-%dT06:00:00.001Z"`
-DATE=`date +"%Y-%m-%dT%H:%M:%S.%3N%:z"`
-
-echo "--> Use date of $DATE"
-
-if $DRY_RUN; then
-DEVICE="64425c0068f31909357de7c8"
-echo "--> DRY RUN: Creating device $DEVICE"
-else
-DEVICE=`curl -X POST "http://localhost/devices" -H "accept: application/json" -H "Authorization: Bearer $TOK" -H  "Content-Type: application/json" -d "{
-  \"actuators\":[],
-  ${DEV_ID_JSON}
-  \"name\":\"${DEV_NAME}\",
-  \"meta\":
-  {
-    \"model\":\"DS18B20\",
-    \"type\":\"${DEV_TYPE}\"
-  },    
-  \"sensors\":[
-  {
-    \"id\":\"temperatureSensor_5\",
-    \"kind\":\"\",
-    \"meta\":
-    {
-      \"xlppChan\":5,
-      \"createdBy\":\"wazigate-lora\",
-      \"kind\":\"degree Celsius\",
-      \"model\":\"DS18B20\",
-      \"type\":\"${DEV_TYPE}\"
-    },
-    \"name\":\"Soil Temperature Sensor 1\",
-    \"quantity\":\"\",
-    \"time\":\"$DATE\",
-    \"unit\":\"\"
-  }]}" | tr -d '\"'`
-fi
-
-echo $DEVICE > /home/pi/scripts/LAST_CREATED_DEVICE.txt
-echo "device $DEVICE"
-echo "		name: ${DEV_NAME}"
-echo "		with Soil Temperature Sensor displaying degree Celsius from DS18B20"
-
-echo "--> Make it LoRaWAN"
-
-if [[ -n $DEV_EUI ]]; then
-  #mainly for OTAA devices
-  echo "Configure for OTAA"
-  echo "devEUI: ${DEV_EUI}"
-  echo "profile: Other"
-  if $DRY_RUN; then
-  echo "--> DRY RUN: setting LoRaWAN for OTAA"
-  else
-  curl -X POST "http://localhost/devices/${DEVICE}/meta" -H "accept: application/json" -H "Authorization: Bearer $TOK" -H  "Content-Type: application/json" -d  "{\"codec\":\"application/x-xlpp\",\"lorawan\":{\"devEUI\":\"${DEV_EUI}\",\"profile\":\"Other\"}}"
-  fi
-else
-  echo "Configure for ABP"
-  echo "devAddr: ${DEV_FULL_ADDR}"
-  echo "devEUI: AA555A00${DEV_FULL_ADDR}"
-  echo "appSKey: ${APPSKEY}"
-  echo "nwkSEncKey: ${NWKSKEY}"
-  echo "profile: WaziDev"
-  if $DRY_RUN; then
-  echo "--> DRY RUN: setting LoRaWAN for ABP"
-  else
-  curl -X POST "http://localhost/devices/${DEVICE}/meta" -H "accept: application/json" -H "Authorization: Bearer $TOK" -H  "Content-Type: application/json" -d  "{\"codec\":\"application/x-xlpp\",\"lorawan\":{\"appSKey\":\"${APPSKEY}\",\"devAddr\":\"${DEV_FULL_ADDR}\",\"devEUI\":\"AA555A00${DEV_FULL_ADDR}\",\"nwkSEncKey\":\"${NWKSKEY}\",\"profile\":\"WaziDev\"}}"
-  fi
-fi
+get_token
+create_device $DEV_NAME DS18B20 $DEV_TYPE "${SENSOR_5}"
+make_lorawan
 
 if $INIT_VALUE; then
-
-if $DRY_RUN; then
-echo "--> DRY RUN: pushing initial values for device "
-else
-
-echo "--> Add value -99"
-curl -X POST "http://localhost/devices/${DEVICE}/sensors/temperatureSensor_5/value" -H "accept: application/json" -H "Authorization: Bearer $TOK" -H  "Content-Type: application/json" -d "{\"value\":-99, \"time\":\"$DATE\"}"
-
-fi
+  push_value temperatureSensor_5 -99
 fi

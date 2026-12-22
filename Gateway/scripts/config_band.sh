@@ -54,7 +54,7 @@ sed -i 's/AA55A00000000000/'"${2^^}"'/g' /home/pi/scripts/single_chan_pkt_fwd/gl
 sed -i 's/waziup.wazigate-lora.chirpstack-gateway-bridge/'"${3}"'/g' /home/pi/scripts/single_chan_pkt_fwd/global_conf.json
 fi
 docker cp /home/pi/scripts/single_chan_pkt_fwd/global_conf.json waziup.wazigate-lora.forwarders:/root/conf/single_chan_pkt_fwd/
-docker exec -it --user root waziup.wazigate-lora.forwarders chown root:root /root/conf/single_chan_pkt_fwd/global_conf.json
+docker exec --user root waziup.wazigate-lora.forwarders chown root:root /root/conf/single_chan_pkt_fwd/global_conf.json
 
 echo "RAK2245"
 echo "copy multi_chan_pkt_fwd/${1^^}/global_conf.json to waziup.wazigate-lora.forwarders:/root/conf/multi_chan_pkt_fwd/"
@@ -66,7 +66,7 @@ sed -i 's/AA55A00000000000/'"${2^^}"'/g' /home/pi/scripts/multi_chan_pkt_fwd/glo
 sed -i 's/waziup.wazigate-lora.chirpstack-gateway-bridge/'"${3}"'/g' /home/pi/scripts/multi_chan_pkt_fwd/global_conf.json
 fi
 docker cp /home/pi/scripts/multi_chan_pkt_fwd/global_conf.json waziup.wazigate-lora.forwarders:/root/conf/multi_chan_pkt_fwd/
-docker exec -it --user root waziup.wazigate-lora.forwarders chown root:root /root/conf/multi_chan_pkt_fwd/global_conf.json
+docker exec --user root waziup.wazigate-lora.forwarders chown root:root /root/conf/multi_chan_pkt_fwd/global_conf.json
 
 echo "RAK5146"
 echo "copy rak5146/global_conf/global_conf.${1^^}.json to rak5146 home folder"

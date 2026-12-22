@@ -124,11 +124,11 @@ if should_process "4HYDRASCOUT_2" "$@"; then
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_14 15.0    
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_5 20.6
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_10 21.4
-    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_5 21.4
-    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_10 21.8        
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_11 21.4
+    /home/pi/scripts/push_sensor_test_value.sh $DEV_ID temperatureSensor_12 21.8        
     /home/pi/scripts/push_sensor_test_value.sh $DEV_ID analogInput_6 3.12
   else
-    echo "no 2HYDRASCOUT_1"
+    echo "no 4HYDRASCOUT_2"
   fi
 fi
 
