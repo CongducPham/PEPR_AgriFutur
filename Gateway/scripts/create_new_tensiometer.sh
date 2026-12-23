@@ -45,4 +45,4 @@ fi
 delete_device_id_file
 
 add_to_home_assistant $DEV_NAME tensiometer
-add_to_iiwa $DEV_IDX tensiometer
+#add_to_iiwa $DEV_IDX tensiometer

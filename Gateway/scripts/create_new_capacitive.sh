@@ -45,4 +45,4 @@ fi
 delete_device_id_file
 
 add_to_home_assistant $DEV_NAME capacitive
-add_to_iiwa $DEV_IDX capacitive
+#add_to_iiwa $DEV_IDX capacitive

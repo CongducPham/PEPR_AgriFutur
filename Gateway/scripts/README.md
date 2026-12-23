@@ -13,14 +13,14 @@ You will find in this `scripts` folder various utility shell scripts to:
 
 Many of these scripts are called at boot to perform a number of pre-defined configurations at boot. You can read this [README](https://github.com/CongducPham/PEPR_AgriFutur/blob/main/Gateway/boot/README.md) that explains how a customized configuration of sensor devices can be setup at boot.  
 
-Scripts to create devices
+Scripts to create logical devices
 --------------
 
 To create logical devices, `create_full_xxxxx_device_with_dev_addr.sh` scripts take care of creating the basic logical device structure on the gateway. You can look at these script to better understand the json structure to store device and sensor information, as well as associated meta data that are used to manage devices and sensors.
 
 These scripts are usually called from higher level user scripts `create_new_xxxxx.sh`. For instance `create_full_capacitive_device_with_dev_addr.sh` creates a logical device to receive from a physical sensor device with a capacitive soil moisture sensor. It is called by `create_new_capacitive.sh` script which adds to the newly created logical device additional logical sensors (e.g. a sensor channel to receive from a soil temperature sensor, if any, and a logical channel to receive the battery voltage). The basic version of these scripts assign a default LoRaWAN device address according to the main device type, e.g. soil capacitive, soil tensiometer, CO2, etc, that matches the default assigned address used in the `Generic_Simple_Sensor_Node` Arduino code. The LoRaWAN NwkSKey and AppSKey are also set to their default values used in the Arduino code.
 
-Currently, there are the following logical device creation scripts:
+`common.sh` is used by these scripts and implements functions that are commonly used. Currently, there are the following logical device creation scripts:
 
 #### `create_new_capacitive.sh`
 
@@ -127,6 +127,76 @@ For `create_new_soil_temp.sh` and `create_new_hydrascout.sh`, do not forget the 
 
 **OTAA device**: Devices built with the PCBv5 with a RAK3172 LoRaWAN radio module can use Over-The-Air-Activation (OTAA) method to get their device LoRaWAN address, NwkSKey and AppSKey from a Network Server (e.g. TTN or Chirpstack). To create device that are OTAA-enabled, refer to this specific [README_OTAA](https://github.com/CongducPham/PEPR_AgriFutur/blob/main/Gateway/scripts/README_OTAA.md).
 
+Dry run
+-------
+
+All the scripts can be run in dry run mode with the `--dry-run` option to checking and testing. For instance:
+
+	> ./create_new_tensiometer.sh 1 B1 --dry-run
+	
+```
+--> DRY RUN mode for testing, nothing is created
+Last byte of device address: B1 ok
+--> calling create_full_tensiometer_device_with_dev_addr.sh TENSIOMETER_1 B1 --dry-run
+--> DRY RUN mode for testing, nothing is created
+Last byte of device address: B1 ok
+--> DRY RUN: would create device TENSIOMETER_1 with
+{
+  "actuators":[],
+  
+  "name":"TENSIOMETER_1",
+  "meta":
+  {
+    "model":"WM200",
+    "type":"tensiometer"
+  },
+  "sensors":[{
+    "id":"temperatureSensor_0",
+    "kind":"",
+    "meta":
+    {
+      "xlppChan":0,
+      "createdBy":"wazigate-lora",
+      "kind":"centibars from WM200",
+      "model":"WM200",
+      "type":"tensiometer","sensor_dry_max":124,"sensor_wet_max":0,"sensor_n_interval":6,"value_index":0
+    },
+    "name":"Soil Humidity Sensor",
+    "quantity":"",
+    "time":"2026-12-23T14:56:21.853+01:00",
+    "unit":""
+  },{
+    "id":"temperatureSensor_1",
+    "kind":"",
+    "meta":
+    {
+      "xlppChan":1,
+      "createdBy":"wazigate-lora",
+      "kind":"scaled value from WM200 real=x10",
+      "model":"WM200",
+      "type":"tensiometer","sensor_dry_max":18000,"sensor_wet_max":0,"sensor_n_interval":6,"value_index":0
+    },
+    "name":"Soil Humidity Sensor",
+    "quantity":"",
+    "time":"2026-12-23T14:56:21.853+01:00",
+    "unit":""
+  }]}
+device 64425c0068f31909357de7c8
+		name: TENSIOMETER_1
+--> Make it LoRaWAN
+Configure for ABP, devAddr 26011DB1, devEUI AA555A0026011DB1, profile WaziDev
+--> Add value 255 to temperatureSensor_0
+--> Add value 3276 to temperatureSensor_1
+--> Set {"value_index":5} for temperatureSensor_0
+--> Set {"value_index":5} for temperatureSensor_1
+--> created device is 64425c0068f31909357de7c8
+--> calling create_only_temperature_sensor.sh 64425c0068f31909357de7c8
+--> calling create_only_voltage_monitor_sensor.sh 64425c0068f31909357de7c8
+--> Add value -99 to temperatureSensor_5
+--> Add value -1 to analogInput_6
+--> DRY RUN: skip HA configuration (would create packages/tensiometer_1_b1.yaml from conf_block_tensiometer.yaml)
+```
+
 Integration into Home Assistant dashboard
 --------------
 
@@ -211,6 +281,55 @@ lovelace:
 ```
 
 Then, you can manually copy-paste the generated `my_default_view.yaml` using the HA dashboard editor. In this manual mode, you can still create all your needed devices in row and, at the end, reload YAML configuration in HA interface and copy-paste the whole generated `my_default_view.yaml`. If you need to create and add a new device, you can simply copy-paste the last generated section from `my_default_view.yaml`.
+
+Scripts to push fake data to devices
+--------------
+
+#### `push_sensor_test_value.sh`
+
+This script pushes a test data to a given device/sensor:
+
+	> ./push_sensor_test_value.sh 62de65dd127dbd00013fd78b temperatureSensor_0 915
+	
+It is usually called by `push_device_test_values.sh`
+
+### `push_device_test_values.sh`
+
+This script pushes a number of sensor values to a device referred to by its name. The number of values must match the number of logical sensors of the device.
+
+	> ./push_device_test_values.sh CAPACITIVE_1 215 -99 2.88
+ 
+### `push_device_example_values.sh`
+
+This scripts pushes pre-defined example sensor values to a list of devices referred to by their name. It will only push data for devices whose name are already pre-defined in the script. You can add new device types to create your own customized script. The current devices available are: `CAPACITIVE_1`, `TENSIOMETER_1`, `CO2_1`, `2HYDRASCOUT_1`, `4HYDRASCOUT_2`, `LoRaCAM_AI_DEV_2DAA`, `LoRaCAM_AI_STATS_2DAA`, `LoRaCAM_AI_DEV_2DAB` and `LoRaCAM_AI_STATS_2EAB`. For LoRaCAM-AI devices, there are 2 example images that are used for `LoRaCAM_AI_DEV_2DAA` (CRAN_ENCODING image) and `LoRaCAM_AI_DEV_2DAB` (SSDV image).
+
+	> ./push_device_example_values.sh CAPACITIVE_1 TENSIOMETER_1
+	
+It is possible to use this script in background for periodic upload of new randomized data. With `--periodic`, values are pushed again and again until the script is stopped. They are randomized by 5% around the fixed values written in this script. The period is in seconds, 60 by default:
+
+	> ./push_device_example_values.sh --periodic CAPACITIVE_1 TENSIOMETER_1
+	> ./push_device_example_values.sh --periodic 300 CAPACITIVE_1 TENSIOMETER_1
+
+To run it in background, even after closing the terminal:
+
+	> nohup ./push_device_example_values.sh --periodic 60 CAPACITIVE_1 > /tmp/push_example.log 2>&1 &
+	> tail -f /tmp/push_example.log
+
+and to stop it:
+
+	> pkill -f push_device_example_values.sh
+
+Note that LoRaCAM-AI images can not be randomized, with `--periodic` they are only pushed the first time. The associated `stats` device however receive randomized values.
+
+Also note that there is no consistency check of the randomized data. For instance, with the tensiometer device, the cbar value is computed from the raw resistance value and the soil temperature. `push_device_example_values.sh` does not make these computations and no consistency are guaranteed. It is only to populate the database for testing purposes.
+
+
+AI disclaimer
+-------
+
+The initial versions of these scripts were refined with the assistance of Claude in December 2026. This revision makes the scripts more compact and modular by consolidating shared functionalities into `common.sh`. This modular structure simplifies maintenance, facilitates the addition of new functionalities, and makes it easier to develop scripts for additional sensors.
+
+All code, functionalities, and outputs have been reviewed, tested, and validated by the authors, who take full responsibility for the final content.
 
 Enjoy!
 C. Pham
