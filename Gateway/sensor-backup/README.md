@@ -195,7 +195,7 @@ Note that if there is no USB stick attached to the Raspberry Pi, the periodic ba
 
 You can show the current crontab for user `pi` as follows:
 
-  > crontab -u pi -l
+	> crontab -u pi -l
 
 Full Manual Restore of some data and configurations
 -------
@@ -232,4 +232,4 @@ Coordinator of PRIMA Intel-IrriS
 Scientific Leader for the PEPR AgriFutur Sensing Platform
 
 G. Gaillard
-Postdoc at UPPA
+Postdoc at UPPA from 2022 to 2025

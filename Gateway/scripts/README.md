@@ -55,6 +55,8 @@ to create a device with soil temperature sensors (DS18B20 probes). The `--nb-tem
 - `--nb-temp 2` creates a device named `2SOIL_TEMP_1`, of type `2soil_temp`, with address `0x26011DD1`
 - `--nb-temp 3` creates a device named `3SOIL_TEMP_1`, of type `3soil_temp`, with address `0x26011DD1`
 
+For instance:
+
 	> ./create_new_soil_temp.sh --nb-temp 3 1 D1
 
 The probes use the LPP channels 5, 10 and 11, in this order (the third channel is only created with `--nb-temp 3`). To work out-of-the-box with the `Generic_Simple_Sensor_Node` Arduino code, it is recommended to use D1, D2, D3, etc. for soil temperature devices. You can decide whether indexes for `3SOIL_TEMP` devices are following those of `2SOIL_TEMP` devices or not, i.e. `2SOIL_TEMP_1` then `3SOIL_TEMP_2` or `2SOIL_TEMP_1` then `3SOIL_TEMP_1`. The Home Assistant blocks that are used are `conf_block_2soil_temp.yaml`/`view_block_2soil_temp.yaml` or `conf_block_3soil_temp.yaml`/`view_block_3soil_temp.yaml`.
@@ -106,18 +108,14 @@ As for `create_new_soil_temp.sh`, `--nb-segment` can be placed anywhere on the c
 
 to create a LoRaCAM-AI device named `LoRaCAM_AI_DEV_2DAA` with address `0x26012DAA` that will receive the image packets and a virtual device named `LoRaCAM_AI_STATS_2EAA` with address `0x26012EAA` that will receive the statistics about the last image transmission. See this [README](https://github.com/CongducPham/PEPR_AgriFutur/blob/main/Gateway/scripts/loracam-ai/README.md) for more information about this very specific device. To work out-of-the-box with the `LoRaCAM-AI` ESP32S3 Arduino code, it is recommended to use 2DAA, 2DAB, 2DAC, ... for the LoRaCAM-AI device itself and 2EAA, 2DAB, 2DAC, ... for the virtual statistic device.
 
-You can take example from all these scripts to create your own scripts, according to your needs.
-
-**Testing without creating anything**: all the `create_new_xxxxx.sh` scripts accept a `--dry-run` parameter that only prints what would be done, without creating any device:
-
-	> ./create_new_soil_temp.sh --nb-temp 3 1 D1 --dry-run
-	> ./create_new_hydrascout.sh --nb-segment 4 1 F1 --dry-run
-
 **Note**: if you dynamically call these scripts from command line to create new devices, you should use the `sudo` command:
 
 	> sudo ./create_new_capacitive.sh 1 AA
 
-**Fully customized device**: There is the possibility to set the device LoRaWAN address, NwkSKey and AppSKey to arbitrary values. All the previously listed `create_new_xxxxx.sh` scripts (except for `create_new_loracam_.sh`) can take 3 additional parameters to indicate the full LoRaWAN device address, the NwkSKey and the AppSKey. 
+Fully customized device
+------
+
+There is the possibility to set the device LoRaWAN address, NwkSKey and AppSKey to arbitrary values. All the previously listed `create_new_xxxxx.sh` scripts (except for `create_new_loracam_.sh`) can take 3 additional parameters to indicate the full LoRaWAN device address, the NwkSKey and the AppSKey. 
 
 	> sudo ./create_new_capacitive.sh 1 --dev-full-addr 260B4515 --appskey BEB72ECC54873DAB0AEE5478ADAB41B7 --nwkskey 262060AA21142DAF8D05902C54F34C58
 
@@ -130,8 +128,10 @@ For `create_new_soil_temp.sh` and `create_new_hydrascout.sh`, do not forget the 
 Dry run
 -------
 
-All the scripts can be run in dry run mode with the `--dry-run` option to checking and testing. For instance:
+All the `create_new_xxxxx.sh` scripts accept a `--dry-run` parameter that only prints what would be done, without creating any device:
 
+	> ./create_new_soil_temp.sh --nb-temp 3 1 D1 --dry-run
+	> ./create_new_hydrascout.sh --nb-segment 4 1 F1 --dry-run
 	> ./create_new_tensiometer.sh 1 B1 --dry-run
 	
 ```
@@ -196,6 +196,11 @@ Configure for ABP, devAddr 26011DB1, devEUI AA555A0026011DB1, profile WaziDev
 --> Add value -1 to analogInput_6
 --> DRY RUN: skip HA configuration (would create packages/tensiometer_1_b1.yaml from conf_block_tensiometer.yaml)
 ```
+
+Create you own device creation scripts
+------
+
+You can take example from all these scripts to create your own scripts, according to your needs. `common.sh` is used by these scripts and implements functions that are commonly used. You may have a look at `common.sh` code.
 
 Integration into Home Assistant dashboard
 --------------
@@ -323,11 +328,69 @@ Note that LoRaCAM-AI images can not be randomized, with `--periodic` they are on
 
 Also note that there is no consistency check of the randomized data. For instance, with the tensiometer device, the cbar value is computed from the raw resistance value and the soil temperature. `push_device_example_values.sh` does not make these computations and no consistency are guaranteed. It is only to populate the database for testing purposes.
 
+Configure the gateway frequency band and Spreading Factor (for single-channel)
+-------
+
+`config_band.sh` set the frequency band for the gateway
+
+	> ./config_band.sh EU868
+	
+Valid bands are:
+
+- AS923    (AS923 without frequency offset) 923.2MHz for single-channel
+- AS923-2  (AS923 with -1.80 MHz frequency offset) 921.4MHz for single-channel
+- AS923-3  (AS923 with -6.60 MHz frequency offset) 916.6MHz for single-channel
+- AS923-4  (AS923 with -5.90 MHz frequency offset) 917.3MHz for single-channel
+- AU915 916.8MHz for single-channel (sub-band-2)
+- CN470 
+- CN779 
+- EU433 433.175MHz for single-channel
+- EU868 868.1MHz for single-channel
+- IN865 865.0625MHz for single-channel
+- KR920 922.1MHz for single-channel
+- RU864 864.1MHz for single-channel
+- US915 903.9MHz for single-channel
+- ISM2400  (LoRaWAN 2.4GHz)	
+	
+You can add 2 additional parameters, the gateway ID and the The Thing Network (TTN) end-point, to configure the gateway to use TTN network server and application server instead of using the full edge mode of the gateway.
+
+	> ./config_band.sh EU868 B827EBFFFEAAAAAA eu1.cloud.thethings.network
+	
+You can `get_gw_ttn_eui.sh` to build the default gateway ID for TTN:
+
+	> ./get_gw_ttn_eui.sh
+	B827EBFFFEAAAAAA
+
+You can additional read this [README](https://github.com/CongducPham/PEPR_AgriFutur/blob/main/Gateway/scripts/single_chan_pkt_fwd/README-run-as-pkt-forwarder-to-TTN.md) for more information on how to use the customized gateway as a TTN gateway.
+
+For single-channel gateway, you can also set the Spreading Factor (SF) with `config_sf.sh`:
+
+	> ./config_sf.sh 10
+	
+If you simply want to know the current SF of a single-channel gateway:
+
+	> cat /home/pi/scripts/single_chan_pkt_fwd/global_conf.json | jq '.SX127X_conf.spread_factor'
+
+Backup & restore sensor data
+--------
+
+We added backup and restore functionalities to easily backup your data and also migrate all data to a new gateway. Refer to this [README](https://github.com/CongducPham/PEPR_AgriFutur/blob/main/Gateway/sensor-backup/README.md) for more information on the backup/restore functionalities.
+
+**Note**: by default, if you are using the distribution from our SD card image, a periodic backup is already programmed with a crontab configured by `scripts/crontab.pi`:
+
+```
+#backup starter-kit default devices every 6 hours
+0 3,9,15,21 * * * /home/pi/scripts/backup_everything.sh --to-usbdrive
+```
+
+You can show the current crontab for user `pi` as follows:
+
+	> crontab -u pi -l
 
 AI disclaimer
 -------
 
-The initial versions of these scripts were refined with the assistance of Claude in December 2026. This revision makes the scripts more compact and modular by consolidating shared functionalities into `common.sh`. This modular structure simplifies maintenance, facilitates the addition of new functionalities, and makes it easier to develop scripts for additional sensors.
+The initial versions of device creation scripts were refined with the assistance of Claude in December 2026. This revision makes the scripts more compact and modular by consolidating shared functionalities into `common.sh`. This modular structure simplifies maintenance, facilitates the addition of new functionalities, and makes it easier to develop scripts for additional sensors.
 
 All code, functionalities, and outputs have been reviewed, tested, and validated by the authors, who take full responsibility for the final content.
 
