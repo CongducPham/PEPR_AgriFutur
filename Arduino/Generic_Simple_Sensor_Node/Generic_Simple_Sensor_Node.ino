@@ -131,10 +131,6 @@ TXOnlySerial debug_serial(2);
 // WITH_RCVW
 #define INVERTIQ_ON_RX
 
-////////////////////////////////////////////////////////////////////
-// Test generation of random values from device
-// #define TEST_DEVICE_RANDOM
-
 ///////////////////////////////////////////////////////////////////
 // CHANGE HERE THE NODE ADDRESS IN NO LORAWAN MODE
 uint8_t node_addr = 8;
@@ -1564,8 +1560,14 @@ void measure_and_send(void) {
 #endif
 
     ///////////////////////////////////////////////////////////////////////
-    // main loop for sensors, actually, you don't have to edit anything here
-    // just add in setup() a predefined sensor if needed or provide a new sensor class instance for managing a new physical sensor
+    // main loop for connected sensors
+    // for simple sensors, you don't have to edit anything here
+    //  - just add in setup() a predefined sensor if needed or 
+    //  - provide a new sensor class instance for managing a new physical sensor
+    // for more complex sensors, you may need to call additional private function of the sensor class
+    //  - see for instance SCD30/40 example
+    //  - see for instance Hydrascout example
+    //
     for (int i = 0; i < number_of_sensors; i++) {
         if (sensor_ptrs[i]->get_is_connected() || sensor_ptrs[i]->has_fake_data()) {
             char float_str[10];
@@ -1581,7 +1583,7 @@ void measure_and_send(void) {
                 // get the value from the sensor
                 tmp_value = sensor_ptrs[i]->get_value();
 
-                // TEST
+                // here you can can change the value for testing purpose
                 // tmp_value += 0.25;
             }
 
@@ -1590,7 +1592,11 @@ void measure_and_send(void) {
                 tmp_value = (double)(((sen0308*)sensor_ptrs[i])->convert_to_millivolt(tmp_value, 1023));
             }
 #endif
+            // we keep this section for historical reason where a formatted string was built, e.g.
+            // \\!SH1/415/ST/20.6
+            //
             ftoa(float_str, tmp_value, 2);
+
             if (i == 0) {
                 sprintf(final_str, "%s%s/%s", final_str, sensor_ptrs[i]->get_nomenclature(), float_str);
             } else {
@@ -1628,24 +1634,12 @@ void measure_and_send(void) {
 #endif
 #endif  // WITH_WATERMARK
 
+            // this whole section will fill in the LPP buff according to connected sensors
+            // this is now the default format to send to the gateway
+            //
 #if defined USE_XLPP || defined USE_LPP
             // TODO:
             // there is an issue with current XLPP so we use addTemperature() for all values, except for voltage
-#ifdef TEST_DEVICE_RANDOM
-            randomSeed(analogRead(2));
-#ifdef WITH_WATERMARK
-            // test 1
-            // tmp_value=55+random(50,200);
-            // test 2
-            tmp_value = 0.0 + random(130, 330);
-#else
-            // test 1
-            // tmp_value=212.5+random(1,5);
-            // test 2
-            tmp_value = 0.0 + random(250, 550);
-#endif
-#endif
-
 #ifdef WITH_WATERMARK
             // the first Watermark
             if (strncmp(sensor_ptrs[i]->get_nomenclature(), "WM1", 3) == 0) {
