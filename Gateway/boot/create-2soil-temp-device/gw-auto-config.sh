@@ -12,13 +12,13 @@ if [ $# -eq 0 ]
 then
 #delete all devices, except gateway devices
 echo "--> delete all devices"
-./delete_all_devices.sh
+/home/pi/scripts/delete_all_devices.sh
 fi
 
 echo "--> calling create_new_2soil_temp.sh 1 D1"
 #create new 2 soil temperature 2SOIL_TEMP_1 device with address 26011DD1
 #including integration into HA dashboard
-./create_new_2soil_temp.sh 1 D1
+/home/pi/scripts/create_new_2soil_temp.sh 1 D1
 
 echo "Done"
 

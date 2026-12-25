@@ -332,8 +332,8 @@ add_to_home_assistant() {
     sed "s/xxname/$lname/g" ${HA_HOME}/view_block_${block}.yaml >> $view
   fi
 
-  echo "Copy packages/${yaml_file} to homeassistant:/config/packages"
-  docker cp ${HA_HOME}/packages/${yaml_file} homeassistant:/config/packages
+  echo "Copy packages/${yaml_file} to /opt/homeassistant/config/packages"
+  sudo cp ${HA_HOME}/packages/${yaml_file} /opt/homeassistant/config/packages
   echo "Copy my_default_view.yaml to /opt/homeassistant/config/ui-lovelace.yaml"
   sudo cp $view /opt/homeassistant/config/ui-lovelace.yaml
   echo "Done. Still need to restart Home Assistant and refresh your dashboard"

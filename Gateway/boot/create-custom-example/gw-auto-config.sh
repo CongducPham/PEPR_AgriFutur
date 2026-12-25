@@ -34,95 +34,95 @@ cd /home/pi/scripts
 if [ $# -eq 0 ]
 then
 #delete all devices, except gateway devices
-echo "--> delete all devices" >> /boot/gw-auto-config.log
-./delete_all_devices.sh
+echo "--> delete all devices"
+/home/pi/scripts/delete_all_devices.sh
 fi
 
 echo "--> calling create_new_capacitive.sh 1 AA"
 #create new capacitive CAPACITIVE_1 device with address 26011DAA
 #including integration into HA dashboard
-./create_new_capacitive.sh 1 AA
+/home/pi/scripts/create_new_capacitive.sh 1 AA
 
 echo "--> calling create_new_tensiometer.sh 1 B1"
 #create tensiometer TENSIOMETER_1 device with address 26011DB1
 #including integration into HA dashboard
-./create_new_tensiometer.sh 1 B1
+/home/pi/scripts/create_new_tensiometer.sh 1 B1
 
 echo "--> calling create_new_co2_temp_hum.sh 1 E1"
 #create tensiometer CO2_1 device with address 26011DE1
 #including integration into HA dashboard
-./create_new_co2_temp_hum.sh 1 E1
+/home/pi/scripts/create_new_co2_temp_hum.sh 1 E1
 
 echo "--> calling create_new_2tensiometer.sh 2 B2"
 #create tensiometer 2TENSIOMETER_2 device with address 26011DB2
 #including integration into HA dashboard
-./create_new_2tensiometer.sh 2 B2
+/home/pi/scripts/create_new_2tensiometer.sh 2 B2
 
 echo "--> calling create_new_2soil_temp.sh 1 D1"
 #create new 2 soil temperature 2SOIL_TEMP_1 device with address 26011DD1
 #including integration into HA dashboard
-./create_new_2soil_temp.sh 1 D1
+/home/pi/scripts/create_new_2soil_temp.sh 1 D1
 
 echo "--> calling create_new_3soil_temp.sh 2 D2"
 #create new 3 soil temperature 3SOIL_TEMP_2 device with address 26011DD2
 #including integration into HA dashboard
-./create_new_3soil_temp.sh 2 D2
+/home/pi/scripts/create_new_3soil_temp.sh 2 D2
 
 #create LoRaCAM-AI-DEV-2DAA device with address 26012DAA
 #create LoRaCAM-AI-STATS-2EAA device with address 26012EAA, linked to LoRaCAM-AI-DEV-2DAA
 #including integration into HA dashboard
 echo "--> calling create_new_loracam.sh 2DAA 2EAA"
-./create_new_loracam.sh 2DAA 2EAA
+/home/pi/scripts/create_new_loracam.sh 2DAA 2EAA
 
 echo "--> calling create_new_air_temp_hum.sh 1 C1"
 #create new 3 soil temperature AIR_TEMP_HUM_1 device with address 26011DC1
 #including integration into HA dashboard
-./create_new_air_temp_hum.sh 1 C1
+/home/pi/scripts/create_new_air_temp_hum.sh 1 C1
 
 echo "--> calling create_new_tensiometer.sh 3 B3"
 #create tensiometer TENSIOMETER_3 device with address 26011DB3
 #including integration into HA dashboard
-./create_new_tensiometer.sh 3 B3
+/home/pi/scripts/create_new_tensiometer.sh 3 B3
 
 echo "--> calling create_new_capacitive.sh 2 AB"
 #create new capacitive CAPACITIVE_2 device with address 26011DAB
 #including integration into HA dashboard
-./create_new_capacitive.sh 2 AB
+/home/pi/scripts/create_new_capacitive.sh 2 AB
 
 echo "--> calling create_new_capacitive.sh 3 AC"
 #create new capacitive CAPACITIVE_3 device with address 26011DAC
 #including integration into HA dashboard
-./create_new_capacitive.sh 3 AC
+/home/pi/scripts/create_new_capacitive.sh 3 AC
 
 echo "--> calling create_new_capacitive.sh 4 AD"
 #create new capacitive CAPACITIVE_4 device with address 26011DAD
 #including integration into HA dashboard
-./create_new_capacitive.sh 4 AD
+/home/pi/scripts/create_new_capacitive.sh 4 AD
 
 echo "--> calling create_new_2soil_temp.sh 3 D3"
 #create new 2 soil temperature 2SOIL_TEMP_3 device with address 26011DD3
 #including integration into HA dashboard
-./create_new_2soil_temp.sh 3 D3
+/home/pi/scripts/create_new_2soil_temp.sh 3 D3
 
 echo "--> calling create_new_3soil_temp.sh 4 D4"
 #create new 3 soil temperature 3SOIL_TEMP_4 device with address 26011DD4
 #including integration into HA dashboard
-./create_new_3soil_temp.sh 4 D4
+/home/pi/scripts/create_new_3soil_temp.sh 4 D4
 
 echo "--> calling create_new_2tensiometer.sh 4 B4"
 #create tensiometer 2TENSIOMETER_4 device with address 26011DB4
 #including integration into HA dashboard
-./create_new_2tensiometer.sh 4 B4
+/home/pi/scripts/create_new_2tensiometer.sh 4 B4
 
 echo "--> calling create_new_air_temp_hum.sh 2 C2"
 #create new 3 soil temperature AIR_TEMP_HUM_2 device with address 26011DC2
 #including integration into HA dashboard
-./create_new_air_temp_hum.sh 2 C2
+/home/pi/scripts/create_new_air_temp_hum.sh 2 C2
 
 echo "--> calling create_new_co2_temp_hum.sh 2 E2"
 #create tensiometer CO2_2 device with address 26011DE2
 #including integration into HA dashboard
-./create_new_co2_temp_hum.sh 2 E2
+/home/pi/scripts/create_new_co2_temp_hum.sh 2 E2
 
 echo "--> calling create_new_tensiometer.sh 5 B5"
 #create tensiometer TENSIOMETER_5 device with address 26011DB5
@@ -133,12 +133,12 @@ echo "--> calling create_new_tensiometer.sh 5 B5"
 #create LoRaCAM-AI-STATS-2EAB device with address 26012EAB, linked to LoRaCAM-AI-DEV-2DAB
 #including integration into HA dashboard
 echo "--> calling create_new_loracam.sh 2DAB 2EAB"
-./create_new_loracam.sh 2DAB 2EAB
+/home/pi/scripts/create_new_loracam.sh 2DAB 2EAB
 
 echo "--> calling create_new_capacitive.sh 5 AE"
 #create new capacitive CAPACITIVE_5 device with address 26011DAE
 #including integration into HA dashboard
-./create_new_capacitive.sh 5 AE
+/home/pi/scripts/create_new_capacitive.sh 5 AE
 
 echo "Done"
 
