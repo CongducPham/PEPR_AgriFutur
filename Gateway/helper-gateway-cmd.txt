@@ -68,6 +68,7 @@ Stop|restart a docker container:
 Show logs for waziup.wazigate-lora (replace container name for others)
 
   > docker logs -f --tail 500 --timestamps waziup.wazigate-lora
+  > docker logs -f --tail 100 --timestamps waziup.wazigate-lora.forwarders
   
 Copy a file into a Docker container (adapt file name and container name for other cases)
 
@@ -86,6 +87,7 @@ Execute a command in a container (replace container name for others)
 Check the status of a service (there are 4 custom services: gw-auto-config-service.service, default-oled-service.service, loracam-ai-service and default-mqtt-bridge-service.service)
 
   > systemctl status default-oled-service.service
+  > systemctl status default-mqtt-bridge-service.service
   
 Or restart one:
 
